@@ -1,18 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Shot } from '../types'
-import { isLevel, levelOf, typedTaps, ULTRA, walk } from './ladder'
+import { ROWS } from './chip'
+import type { ChipProps } from './chip'
+import { COLORS, isLevel, levelOf, typedTaps, ULTRA, walk } from './ladder'
 import type { Level } from './ladder'
 
-const base = atom({ plugin: 'mash', key: 'base' } as const, null)
-const taps = atom({ plugin: 'mash', key: 'taps' } as const, 0)
-const shots = atom({ plugin: 'mash', key: 'shots' } as const, [])
-
-const COLORS: Record<string, string> = {
-  low: '#5fb98a', medium: '#3fae66', high: '#d9a400',
-  xhigh: '#f08a24', max: '#ee4b4b', [ULTRA]: '#b06cff',
-}
+const base = atom({ plugin: 'mash-to-think', key: 'base' } as const, null)
+const pick = atom({ plugin: 'mash-to-think', key: 'pick' } as const, { taps: 0, epoch: 0 })
 
 export const register: Register = on => {
   /** Taps sent with a message whose first request has not gone out yet. */
@@ -20,25 +15,35 @@ export const register: Register = on => {
   /** The one turn that is boosted. */
   let boost: { turnId: string; level: Level } | null = null
 
+  on('ui.message', async ($, e, next) => {
+    const data = e.data as { taps?: unknown; epoch?: unknown } | null
+    if (e.element !== 'chip' || typeof data !== 'object' || data === null) return next(e)
+    const { taps, epoch } = data
+    if (typeof taps === 'number' && Number.isInteger(taps) && taps > 0 && taps < 1000) {
+      await update($, pick, old => (old.epoch === epoch && taps > old.taps ? { ...old, taps } : old))
+    }
+    return next(e)
+  })
+
   on('prompt.submit', async ($, e, next) => {
     // Commands, and messages nobody typed, leave the taps for the next real one.
     if (e.command || e.isMeta || !['composer', 'bridge', 'sdk'].includes(e.origin.kind)) {
       return next(e)
     }
     const typed = typedTaps(e.text)
-    const count = (await read($, taps)) + typed.taps
+    const count = (await read($, pick)).taps + typed.taps
     if (count === 0) return next(e)
 
     const known = await read($, base)
     const from = isLevel(known) ? known : null
     pending = { taps: count, from }
-    await update($, taps, () => 0)
+    await update($, pick, old => ({ taps: 0, epoch: old.epoch + 1 }))
     const isUltra = from !== null && walk(from, count).rung === ULTRA
     const text = isUltra && !/\bultrathink\b/i.test(typed.text) ? `${typed.text} ${ULTRA}` : typed.text
     const result = await next({ ...e, text })
     if (result.drop !== undefined) {
       pending = null
-      await update($, taps, () => count - typed.taps)
+      await update($, pick, old => ({ taps: count - typed.taps, epoch: old.epoch + 1 }))
     }
     return result
   })
@@ -61,45 +66,42 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
+    // The desktop app has the small +1 over the model picker instead.
+    if (e.props.hasSurvey || e.surface === 'desktop') return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const known = await read($, base)
-    const count = await read($, taps)
-    const rung = isLevel(known) ? walk(known, count).rung : null
-
-    const fire = async () => {
-      const total = (await read($, taps)) + 1
-      const from = await read($, base)
-      const sign = isLevel(from) ? walk(from, total).sign : 1
-      await update($, taps, () => total)
-      await update($, shots, old => {
-        const shot: Shot = { id: (old[old.length - 1]?.id ?? 0) + 1, sign }
-        return [...old, shot].slice(-8)
-      })
-    }
+    const { taps } = await read($, pick)
+    const rung = isLevel(known) ? walk(known, taps).rung : `+${taps}`
 
     return (
       <Box justifyContent="flex-end" alignItems="center" gap="sm">
-        {count > 0 && <Text dimColor>next message</Text>}
-        {known !== null && <Text dimColor>{count > 0 ? `${known} →` : known}</Text>}
-        {count > 0 && (
-          <Text bold color={COLORS[rung ?? 'high'] ?? '#d9a400'}>{rung ?? `+${count}`}</Text>
-        )}
-        <Button key="tap" label="+1" onPress={fire} />
+        {taps > 0 && <Text bold color={COLORS[rung] ?? '#d9a400'}>{rung}</Text>}
+        <Button
+          key="tap"
+          label="+1"
+          dimColor
+          onPress={() => update($, pick, old => ({ ...old, taps: old.taps + 1 }))}
+        />
       </Box>
     )
   })
 
-  // No width of its own, so nothing moves: the shells float over the chat.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     if (e.surface !== 'terminal' && e.surface !== 'desktop') return next(e)
-    const fired = await read($, shots)
-    if (fired.length === 0 || e.props.floatRows < 3) return next(e)
+    const { taps, epoch } = await read($, pick)
+    const hasChip = e.surface === 'desktop'
+    if (e.props.floatRows < ROWS || (!hasChip && taps === 0 && epoch === 0)) return next(e)
+
     const { Box, Client } = $.ui.resolve(e)
+    // Just above the message box, over the model picker at its right end. It
+    // floats over the chat, so nothing moves.
+    const at = 10
+    const columns = 20
+    const props: ChipProps = { base: await read($, base), taps, epoch, at, columns, hasChip }
     return (
       <Box width={0}>
         <Box position="absolute" anchor="above" right={0}>
-          <Client key="shells" module="./shells.tsx" props={fired} width={26} height={5} />
+          <Client key="chip" module="./chip.tsx" props={props} width={columns} height={ROWS} />
         </Box>
       </Box>
     )

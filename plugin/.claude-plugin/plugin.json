@@ -1,11 +1,11 @@
 {
-  "name": "mash",
-  "version": "0.1.0",
-  "description": "Mash +1 to raise the thinking level for just your next message",
+  "name": "mash-to-think",
+  "version": "0.2.0",
+  "description": "Tap +1 to raise the thinking level for just your next message, then back to normal",
   "types": "./types/index.d.ts",
-  "author": {
-    "name": "wayne-wang-1119"
-  },
+  "author": { "name": "wayne-wang-1119", "url": "https://github.com/wayne-wang-1119" },
+  "homepage": "https://github.com/wayne-wang-1119/mash-to-think",
+  "repository": "https://github.com/wayne-wang-1119/mash-to-think",
   "license": "MIT",
-  "repository": "https://github.com/wayne-wang-1119/mash-to-think"
+  "keywords": ["thinking", "effort", "ultrathink", "arcade"]
 }
