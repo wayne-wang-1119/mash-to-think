@@ -11,6 +11,8 @@ Mash Enter to turn up the thinking level in Claude Code or Codex, for one messag
 - **Stop tapping** and your message goes out at that level. The next message goes back to your normal one.
 - **Esc** cancels and leaves your draft alone.
 
+There are two versions: one for the [terminal](#install), and a beta for the [Mac desktop apps](#mac-apps-beta).
+
 ## Install
 
 Needs Python 3.9+ and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, plus Claude Code or Codex.
@@ -41,7 +43,28 @@ Here it is in a real Claude Code session:
 
 Arguments pass through (`mash claude --resume`). `mash --demo` plays the animation on its own.
 
-mash works with the terminal versions only. It can't reach the desktop, web or IDE apps.
+This version works with the terminal versions only. It can't reach the desktop, web or IDE apps.
+
+## Mac apps (beta)
+
+For the Claude and Codex desktop apps. It's new and hasn't been confirmed on a real Mac yet, so expect rough edges.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wayne-wang-1119/mash-to-think/main/mac/install.sh | bash
+```
+
+It runs next to the app, on [Hammerspoon](https://www.hammerspoon.org) (free; the script installs it if you have
+Homebrew). macOS asks for two permissions:
+
+- **Accessibility**, to notice Enter and use the app's effort menu.
+- **Screen Recording**, to cover that menu with a still picture so you only see the animation. The picture stays in
+  memory and is thrown away. Without this it still works, but you'll see the menu flash.
+
+It only acts on Enter in the message box of those two apps, and sends nothing anywhere. If something goes wrong your
+draft stays put: click **⏎+1** in the menu bar, then **Copy report**, and paste it into an issue. The report lists
+button and menu labels, so read it before sharing.
+
+To remove it, delete `~/.hammerspoon/mash.lua` and the `mash = …` line in `~/.hammerspoon/init.lua`.
 
 ## Levels
 
@@ -86,5 +109,5 @@ That makes it dependent on how those apps look. Tested with Claude Code 2.1.358 
 ## Develop
 
 ```bash
-uv run --with pytest --with pytest-xdist pytest -n 4
+uv run --with pytest --with pytest-xdist --with lupa pytest -n 4
 ```
