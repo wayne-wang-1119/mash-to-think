@@ -28,3 +28,8 @@ export function typedTaps(text: string) {
   if (!match?.[1] || !text.slice(0, match.index).trim()) return { text, taps: 0 }
   return { text: text.slice(0, match.index), taps: match[1].length }
 }
+
+export const COLORS: Record<string, string> = {
+  low: '#5fb98a', medium: '#3fae66', high: '#d9a400',
+  xhigh: '#f08a24', max: '#ee4b4b', [ULTRA]: '#b06cff',
+}

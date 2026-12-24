@@ -1,14 +1,12 @@
-/** One tap: +1 on the way up, -1 on the way back down. */
-export type Shot = { id: number; sign: 1 | -1 }
+/** Taps waiting for the next message; `epoch` moves on each time one is sent. */
+export type Pick = { taps: number; epoch: number }
 
 declare module 'claude-code' {
   interface PluginState {
-    mash: {
+    'mash-to-think': {
       /** The session's own level, as its last request had it. */
       base: string | null
-      /** Taps waiting for the next message. */
-      taps: number
-      shots: Shot[]
+      pick: Pick
     }
   }
 }

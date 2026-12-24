@@ -4,9 +4,10 @@
   "owner": { "name": "wayne-wang-1119" },
   "plugins": [
     {
-      "name": "mash",
+      "name": "mash-to-think",
       "source": "./plugin",
-      "description": "Mash +1 to raise the thinking level for just your next message"
+      "description": "Tap +1 to raise the thinking level for just your next message, then back to normal"
     }
-  ]
+  ],
+  "renames": { "mash": "mash-to-think" }
 }
