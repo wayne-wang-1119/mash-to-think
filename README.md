@@ -1,4 +1,4 @@
-# mash
+# mash-to-think
 
 Mash Enter to turn up the thinking level in Claude Code or Codex, for one message.
 
@@ -14,13 +14,13 @@ Mash Enter to turn up the thinking level in Claude Code or Codex, for one messag
 Needs Python 3.9+ and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, plus Claude Code or Codex.
 
 ```bash
-uv tool install git+https://github.com/wayne-wang-1119/mash
+uv tool install git+https://github.com/wayne-wang-1119/mash-to-think
 ```
 
 `pipx install` with the same address works too. Or clone it:
 
 ```bash
-git clone https://github.com/wayne-wang-1119/mash && cd mash && uv tool install .
+git clone https://github.com/wayne-wang-1119/mash-to-think && cd mash-to-think && uv tool install .
 ```
 
 Then put `mash` in front of what you normally run:

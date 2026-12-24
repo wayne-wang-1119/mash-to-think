@@ -1,5 +1,5 @@
 [project]
-name = "mash-effort"
+name = "mash-to-think"
 version = "0.1.0"
 description = "Mash Enter to crank up the thinking level in Claude Code and Codex, for one message."
 readme = "README.md"
