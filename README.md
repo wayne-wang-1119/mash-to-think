@@ -2,7 +2,9 @@
 
 Mash Enter to turn up the thinking level in Claude Code or Codex, for one message.
 
-![Tapping Enter in Claude Code: +1s and -1s arc out of the effort label as the level climbs](docs/demo.gif)
+[![Mashing Enter: the level climbs from high to ultrathink, then goes back to normal for the next message](docs/mash.gif)](docs/mash-to-think.mp4)
+
+[Watch it with sound](docs/mash-to-think.mp4)
 
 - **One Enter** sends, as usual, after a quarter-second pause.
 - **Each quick extra Enter** moves one level: medium → high → xhigh → max, then back down.
@@ -32,6 +34,10 @@ mash claude
 ```bash
 mash codex
 ```
+
+Here it is in a real Claude Code session:
+
+![Recording of Claude Code: +1s and -1s arc out of the effort label as the level climbs](docs/demo.gif)
 
 Arguments pass through (`mash claude --resume`). `mash --demo` plays the animation on its own.
 
