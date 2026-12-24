@@ -54,6 +54,6 @@ it is max plus the word "ultrathink" added to your message.
 ## Help out
 
 Ideas and bugs go in [issues](https://github.com/wayne-wang-1119/mash-to-think/issues). Changes come in through pull
-requests, which only the owner merges: see [CONTRIBUTING.md](CONTRIBUTING.md).
+requests, which only the maintainers merge: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT licensed.
