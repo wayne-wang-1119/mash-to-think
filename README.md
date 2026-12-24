@@ -11,9 +11,33 @@ Mash Enter to turn up the thinking level in Claude Code or Codex, for one messag
 - **Stop tapping** and your message goes out at that level. The next message goes back to your normal one.
 - **Esc** cancels and leaves your draft alone.
 
-There are two versions: one for the [terminal](#install), and a beta for the [Mac desktop apps](#mac-apps-beta).
+There are three versions: a [plugin for Claude Code](#claude-code-plugin), including the desktop app; a wrapper for
+the [terminal](#terminal); and a beta helper for the [Mac desktop apps](#mac-apps-beta).
 
-## Install
+## Claude Code plugin
+
+This one is built into Claude Code, so nothing else runs on your computer. Apps don't let plugins see the Enter key,
+so you tap a small **+1** button above the message box instead. The +1s and −1s still fly.
+
+- **Tap +1** once per level. Your next message goes out at that level, then you're back to normal.
+- **Or type it**: end a message with a space and pluses, like `fix this bug ++`, for two levels up.
+
+Install it in one of these ways, then start a new session:
+
+- **Desktop app, local session**: click **+** next to the message box, then **Plugins** > **Add marketplace**, enter
+  `wayne-wang-1119/mash-to-think`, and add **mash**.
+- **Cloud session**: add the same marketplace and plugin at
+  [claude.ai/customize/plugins](https://claude.ai/customize/plugins). Some cloud sessions don't show the button;
+  typing `++` doesn't need it.
+- **Terminal**:
+
+```bash
+claude plugin install mash --marketplace wayne-wang-1119/mash-to-think
+```
+
+If your model lacks a level, Claude Code sends the nearest one below it.
+
+## Terminal
 
 Needs Python 3.9+ and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, plus Claude Code or Codex.
 

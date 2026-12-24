@@ -1,0 +1,12 @@
+{
+  "name": "mash-to-think",
+  "description": "Raise the thinking level for just your next message",
+  "owner": { "name": "wayne-wang-1119" },
+  "plugins": [
+    {
+      "name": "mash",
+      "source": "./plugin",
+      "description": "Mash +1 to raise the thinking level for just your next message"
+    }
+  ]
+}
