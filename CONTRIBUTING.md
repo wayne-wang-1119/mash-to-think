@@ -1,6 +1,7 @@
 # Contributing
 
-Nothing goes straight to `main`. Every change comes in through a pull request.
+Nothing goes straight to `main`. Every change comes in through a pull request, and only the owner, wayne-wang-1119,
+reviews, approves and merges them.
 
 - **Found a bug or have an idea?** Open an issue.
 - **Want to change something?** Fork, make a branch, open a pull request. For anything big, open an issue first.
