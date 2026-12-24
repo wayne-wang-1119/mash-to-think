@@ -11,13 +11,19 @@ Mash Enter to turn up the thinking level in Claude Code or Codex, for one messag
 
 ## Install
 
-Needs Python 3.9+ on macOS, Linux or WSL. From this folder:
+Needs Python 3.9+ and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, plus Claude Code or Codex.
 
 ```bash
-uv tool install .
+uv tool install git+https://github.com/wayne-wang-1119/mash
 ```
 
-`pipx install .` works too. Then put `mash` in front of what you normally run:
+`pipx install` with the same address works too. Or clone it:
+
+```bash
+git clone https://github.com/wayne-wang-1119/mash && cd mash && uv tool install .
+```
+
+Then put `mash` in front of what you normally run:
 
 ```bash
 mash claude
