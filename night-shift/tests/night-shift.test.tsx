@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { draw, rest } from '../hooks/draw'
 import { copy, deal, NEW_LIFE, newRun, play, POWERS, ROOMS } from '../hooks/game'
 import type { Run } from '../hooks/game'
-import { powerOf } from '../hooks/work'
+import { fileOf, powerOf } from '../hooks/work'
 
 const PANE = {
   plugin: 'night-shift', component: 'Pane', requestId: 'night-shift',
@@ -22,6 +22,12 @@ test('real work is recognised', () => {
   expect(bash('npm test', { result: { stdout: '5 passed, 0 failed' } })).toBe('pass')
   expect(bash('git add . && git commit -m "x"')).toBe('commit')
   expect(bash('gh pr merge 3 --squash')).toBe('merge')
+})
+test('an edit is shown by file name, made safe to draw', () => {
+  expect(POWERS.edit(newRun(1), fileOf({ file_path: '/a/b/game.ts' }))).toBe('game.ts edited: +4% damage')
+  expect(POWERS.edit(newRun(1), fileOf({}))).toBe('File edited: +4% damage')
+  expect(fileOf({ file_path: '/a/<b>&.ts' })).toBe('b.ts')
+  expect(fileOf({ file_path: `/${'x'.repeat(60)}.ts` })?.length).toBe(24)
 })
 test('talking about work is not work', () => {
   expect(bash('echo "npm test"')).toBe(null)

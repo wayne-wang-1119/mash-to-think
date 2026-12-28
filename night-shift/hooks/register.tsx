@@ -6,7 +6,7 @@ import type { Weapon } from './content'
 import { draw, rest } from './draw'
 import { copy, NEW_LIFE, newRun, play, POWERS, ROOMS } from './game'
 import type { Beat, Power, Run } from './game'
-import { powerOf } from './work'
+import { fileOf, powerOf } from './work'
 
 const PANE = 'night-shift'
 const picture = atom({ plugin: 'night-shift', key: 'picture' } as const, 0)
@@ -21,7 +21,7 @@ const SAVE = 2
 let run: Run | null = null
 let beat: Beat | null = null
 let startedAt = 0
-let queue: Power[] = []
+let queue: { power: Power; file?: string | undefined }[] = []
 let timer: { cancel: () => void } | null = null
 let drawn: { n: number; svg: string } | null = null
 
@@ -33,9 +33,9 @@ const open = ($: EngineInterface) => $.ui.open({ id: PANE, title: 'Night Shift',
 
 const advance = async ($: EngineInterface) => {
   const now = await $.clock.now()
-  const s = copy(current(now)), last = queue.at(-1), notes = queue.map(power => POWERS[power](s))
+  const s = copy(current(now)), last = queue.at(-1)?.power, notes = queue.map(q => POWERS[q.power](s, q.file))
   // A burst of edits is said once.
-  const edits = queue.filter(p => p === 'edit').length
+  const edits = queue.filter(q => q.power === 'edit').length
   beat = play(s, HOLDS, last === 'edit' && edits > 1 ? `${edits} edits: +${edits * 4}% damage` : notes.at(-1), last)
   queue = []
   startedAt = now
@@ -100,7 +100,7 @@ export const register: Register = on => {
     const ran = await next(e)
     const power = ran.deny === undefined && timer ? powerOf(e, ran) : null
     if (power) {
-      queue.push(power)
+      queue.push({ power, file: fileOf(e) })
       // Edits come in bursts, so they wait for the next picture; the rest shows at once.
       if (power !== 'edit') await advance($)
     }

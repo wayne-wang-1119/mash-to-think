@@ -4,6 +4,12 @@ const TESTS = /\b(pytest|jest|vitest|rspec|phpunit|playwright test|(cargo|go|den
 const FAILED = /\b[1-9]\d* (tests? )?(failed|failing|failures?)\b|^\s*(FAIL|FAILED)\b|AssertionError|test result: FAILED/m
 const MERGE = /\bgh pr merge\b|\/pulls\/\d+\/merge\b/
 
+/** The name of the file a call edits, safe to draw and short enough to fit. */
+export function fileOf(call: object): string | undefined {
+  const e = call as { file_path?: unknown; notebook_path?: unknown }
+  const name = String(e.file_path ?? e.notebook_path ?? '').split(/[\\/]/).at(-1)!.replace(/[^\w.\- ]/g, '')
+  return name.length > 24 ? `${name.slice(0, 21)}...` : name || undefined
+}
 /** What a finished tool call is worth in the game, if anything. */
 export function powerOf(call: object, ran: object): Power | null {
   const e = call as { tool: string; command?: unknown; status?: unknown; run_in_background?: unknown }
