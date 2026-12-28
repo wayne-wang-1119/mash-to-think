@@ -1,12 +1,15 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { draw, newRun, play, POWERS, upgrade } from '../hooks/game'
+import { draw, rest } from '../hooks/draw'
+import { copy, deal, NEW_LIFE, newRun, play, POWERS, ROOMS } from '../hooks/game'
+import type { Run } from '../hooks/game'
 import { powerOf } from '../hooks/work'
 
-const BAND = {
-  plugin: 'night-shift', component: 'AbovePrompt', requestId: 'site:above-prompt',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: true, maxRows: 20, bodyColumns: 90, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+const PANE = {
+  plugin: 'night-shift', component: 'Pane', requestId: 'night-shift',
+  props: { title: 'Night Shift', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
 } as const
+const LIFE = { ...NEW_LIFE, edits: 99, commits: 9, passes: 9 }
 const bash = (command: string, ran: object = { result: {} }) => powerOf({ tool: 'Bash', command }, ran)
 
 test('real work is recognised', () => {
@@ -25,22 +28,57 @@ test('talking about work is not work', () => {
   expect(bash("cat > a.md <<'E'\nrun npm test and git commit\nE\nls")).toBe(null)
   expect(bash('git log')).toBe(null)
 })
-test('every night differs, and the same seed repeats', () => {
-  const kind = (n: number) => { const s = newRun(n); return [s.mood, s.hall, s.mix, s.weapons] }
-  expect(kind(5)).toEqual(kind(5))
-  expect(new Set(Array.from({ length: 40 }, (_, i) => JSON.stringify(kind(i * 977)))).size).toBeGreaterThan(25)
+/** Plays a whole run, with work done every few pictures, and hands each picture to `see`. */
+function whole(seed: number, see: (svg: string) => void = () => {}): Run {
+  let s = newRun(seed, LIFE)
+  for (let i = 0; i < 200; i++) {
+    if (i % 2 === 0) POWERS.edit(s)
+    if (i % 7 === 6) POWERS.pass(s)
+    const beat = play(s, 90)
+    see(draw(beat))
+    const end = beat.views.find(v => v.run.phase === 'over')
+    if (end) return end.run
+    s = beat.saves.at(-1)!
+  }
+  return s
+}
+test('runs differ, and the same seed repeats', () => {
+  const kind = (n: number) => { const s = newRun(n, LIFE); return JSON.stringify([s.hero, s.map, deal(s)]) }
+  expect(kind(5)).toBe(kind(5))
+  expect(new Set(Array.from({ length: 40 }, (_, i) => kind(i * 977))).size).toBe(40)
 })
-test('the biggest fight still fits in a picture', () => {
-  const s = newRun(4)
-  s.t = 140 * 25
-  for (let i = 0; i < 20; i++) upgrade(s)
-  for (let i = 0; i < 6; i++) POWERS.fail(s)
-  s.max = s.hp = 10
-  expect(draw(play(s, 90, 'x', 'fail'), 720).length).toBeLessThan(131072)
+test('a run ends, and every picture in it fits', () => {
+  let most = 0
+  for (const seed of [3, 11]) {
+    const s = whole(seed, svg => { most = Math.max(most, svg.length) })
+    expect(s.phase).toBe('over')
+    expect(s.won ? s.room : s.hp).toBe(s.won ? ROOMS : 0)
+  }
+  expect(most).toBeLessThan(131072)
 })
-test('it fights while Claude works and rests after', async ($, on) => {
-  const clock = mock.clock(on)
-  void clock
+test('a commit brings you back once, and death starts over', () => {
+  const s = newRun(5, LIFE)
+  s.hp = 1; s.weapons = {}; s.relics = []
+  const bare = copy(s)
+  POWERS.commit(s)
+  const lives = (r: Run) => { let n = 0; for (; n < 40; n++) { const b = play(r, 90); if (b.views.some(v => v.run.phase === 'over')) break; r = b.saves.at(-1)! } return n }
+  expect(lives(s)).toBeGreaterThan(lives(bare) - 1)
+  let r: Run = bare
+  for (let i = 0; i < 40 && r.life.runs === bare.life.runs; i++) r = play(r, 90).saves.at(-1)!
+  for (let i = 0; i < 3; i++) r = play(r, 90).saves.at(-1)!
+  expect(r.life.runs).toBeGreaterThan(0)
+  expect(r.power).toBe(0)
+})
+test('a merged pull request lasts beyond the run', () => {
+  const s = newRun(5, LIFE)
+  POWERS.merge(s)
+  expect(newRun(6, s.life).max).toBe(newRun(6, LIFE).max + 1)
+  expect(rest(s)).toMatch(/Resting/)
+})
+test('it plays in the side panel while Claude works, and nowhere else', async ($, on) => {
+  mock.clock(on)
+  const opened: string[] = []
+  on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
   on('command.register', () => ({ value: { command: 'night-shift' } }))
   on('store.get', () => ({ value: undefined }))
   on('store.set', () => ({ value: undefined }))
@@ -49,7 +87,8 @@ test('it fights while Claude works and rests after', async ($, on) => {
   on('turn.complete', () => ({ text: '' }))
   on('tool.call', () => ({ result: {} }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(opened).toEqual(['night-shift'])
   const svg = async () => String(((await ui.find({ type: 'Svg' })) as { props?: { source?: string } } | undefined)?.props?.source)
   expect(await svg()).toMatch(/Resting/)
   await $.turn.start({ text: 'hi', turnId: 't' })

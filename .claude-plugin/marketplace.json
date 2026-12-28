@@ -11,7 +11,7 @@
     {
       "name": "night-shift",
       "source": "./night-shift",
-      "description": "A tiny game that plays itself while Claude works, powered by your real edits, tests and commits"
+      "description": "A side-panel roguelike that plays itself while Claude works, powered by your real edits, tests and commits"
     }
   ],
   "renames": { "mash": "mash-to-think" }

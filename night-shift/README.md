@@ -1,19 +1,24 @@
 # Night Shift
 
-A small game above the message box that plays itself while Claude works. You never click it. A coder fights off bugs,
-flaky tests, memory leaks, merge conflicts and legacy code, and your real work keeps them alive.
+A roguelike in the side panel that plays itself while Claude works. You never click it. Your real work powers the run.
+
+Each run is ten rooms on a branching map, with a boss in rooms 5 and 10. After each room the hero takes one of three
+cards, then picks a door: fight, elite, treasure or rest. Death ends the run and the next one starts from nothing, with a
+new hero, map and cards.
 
 | When this happens in your session | In the game |
 | --- | --- |
-| A file is edited | XP toward the next upgrade |
-| Tests pass | The screen is cleared |
-| Tests fail | Flaky tests attack |
-| A task is finished | A random upgrade |
-| You commit | Full health |
-| A pull request is merged with `gh pr merge` | One more heart, for good |
+| A file is edited | +4% damage for this run |
+| Tests pass | The room is swept, bosses lose 30%, +2 health |
+| Tests fail | Flaky tests appear |
+| A task is finished | An extra card after this room |
+| You commit | A save point: come back once with full health |
+| A pull request is merged with `gh pr merge` | +1 health in every run, up to 4 |
 
-Each night has a random first weapon, upgrades, enemies, mood and floor. When Claude stops, the game rests.
+Three things last between runs: health from merged pull requests, heroes unlocked by edits, passing tests and commits,
+and a harder tier after each win.
 
-- `/night-shift` turns it off and on.
-- The picture shows in the desktop app, VS Code and mobile. The terminal gets one line of text.
-- It makes no network requests. It saves only your best wave, extra hearts and number of nights.
+- Install: `/plugin install night-shift --marketplace wayne-wang-1119/mash-to-think`
+- `/night-shift` hides or shows the panel. Closing the panel hides it too.
+- The picture shows in the desktop app, VS Code and mobile. The terminal gets text only.
+- It makes no network requests. It saves the current run, your lifetime counts and whether it is hidden.

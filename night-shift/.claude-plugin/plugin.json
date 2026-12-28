@@ -1,7 +1,7 @@
 {
   "name": "night-shift",
-  "version": "0.1.0",
-  "description": "A tiny game above the message box that plays itself while Claude works, powered by your real edits, tests and commits",
+  "version": "0.2.0",
+  "description": "A roguelike in the side panel that plays itself while Claude works, powered by your real edits, tests and commits",
   "types": "./types/index.d.ts",
   "author": { "name": "wayne-wang-1119", "url": "https://github.com/wayne-wang-1119" },
   "repository": "https://github.com/wayne-wang-1119/mash-to-think",
