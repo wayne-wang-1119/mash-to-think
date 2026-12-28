@@ -64,16 +64,17 @@ test('a run ends, and every picture in it fits', () => {
   expect(most).toBeLessThan(131072)
 })
 test('a commit brings you back once, and death starts over', () => {
-  const s = newRun(5, LIFE)
-  s.hp = 1; s.weapons = {}; s.relics = []
+  // Hard enough to be sure of dying.
+  const s = newRun(5, { ...LIFE, tier: 30 })
+  s.hp = 1; s.relics = []
   const bare = copy(s)
   POWERS.commit(s)
   const lives = (r: Run) => { let n = 0; for (; n < 40; n++) { const b = play(r, 90); if (b.views.some(v => v.run.phase === 'over')) break; r = b.saves.at(-1)! } return n }
-  expect(lives(s)).toBeGreaterThan(lives(bare) - 1)
+  expect(lives(s)).toBeGreaterThan(lives(bare))
   let r: Run = bare
   for (let i = 0; i < 40 && r.life.runs === bare.life.runs; i++) r = play(r, 90).saves.at(-1)!
   for (let i = 0; i < 3; i++) r = play(r, 90).saves.at(-1)!
-  expect(r.life.runs).toBeGreaterThan(0)
+  expect(r.life.runs).toBeGreaterThan(bare.life.runs)
   expect(r.power).toBe(0)
 })
 test('a merged pull request lasts beyond the run', () => {
@@ -133,7 +134,7 @@ test('a card can be clicked in the panel', async ($, on) => {
   const s = toCards(4)
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('command.register', () => ({ value: { command: 'night-shift' } }))
-  on('store.get', (_, e) => ({ value: e.key === 'save' ? { v: 3, run: s } : undefined }))
+  on('store.get', (_, e) => ({ value: e.key === 'save' ? { v: 4, run: s } : undefined }))
   on('store.set', () => ({ value: undefined }))
   on('fs.read', () => ({ deny: 'missing' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))

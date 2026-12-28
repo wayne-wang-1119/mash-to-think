@@ -7,7 +7,7 @@ export type Room = 'fight' | 'elite' | 'loot' | 'rest' | 'boss'
 
 /** Name, and what it does in two short lines. */
 export const WEAPONS: Record<Weapon, [string, string, string]> = {
-  tests: ['Unit tests', 'Fires checks at', 'the nearest enemy'], grep: ['Grep', 'A beam through', 'everything in line'],
+  tests: ['Unit tests', 'Fires checks at', 'the nearest enemy'], grep: ['Grep', 'A beam through', 'a whole line'],
   refactor: ['Refactor', 'A pulse that hits', 'and pushes back'], hotfix: ['Hotfix', 'Lightning on', 'random enemies'],
   lint: ['Linter', 'Blades that', 'circle you'], duck: ['Rubber duck', 'Flies out', 'and comes back'],
 }

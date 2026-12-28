@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { RELICS, WEAPONS } from './content'
 import type { Weapon } from './content'
 import { draw, options, rest } from './draw'
-import { choose, copy, fit, NEW_LIFE, newRun, play, POWERS, ROOMS } from './game'
+import { choose, copy, fit, NEW_LIFE, newRun, play, POWERS, ROOMS, TOP } from './game'
 import type { Beat, Power, Run } from './game'
 import { readPlan } from './plan'
 import { fileOf, powerOf } from './work'
@@ -17,7 +17,7 @@ const isOff = atom({ plugin: 'night-shift', key: 'isOff' } as const, false)
 const HOLDS = 90
 const LASTS = 7000
 /** Raised when a stored run no longer fits the rules. */
-const SAVE = 3
+const SAVE = 4
 const DIR = '.night-shift'
 
 let run: Run | null = null
@@ -33,17 +33,22 @@ let line: Promise<void> = Promise.resolve()
 let root = ''
 let told = 0
 /** The panel's shape: how tall and wide the picture is, in its own units. */
-let shape = { h: 600, wide: 400 }
+let shape = { h: 700, w: 400 }
+let panel = 'not measured yet'
 
 /** The run as it stands this moment, part way through the picture on screen. */
 const current = (now: number): Run =>
   beat ? beat.saves[Math.min(beat.saves.length - 1, Math.max(0, Math.round((now - startedAt) / 500)))]! : run ?? newRun(now)
 const show = ($: EngineInterface) => update($, picture, n => n + 1)
 const open = ($: EngineInterface) => $.ui.open({ id: PANE, title: 'Night Shift', columns: 52, backgroundColor: '#0b0d11' })
-/** Cells are about 2.4 times as tall as they are wide. The room grows with a tall panel; a wide one shows more wall. */
+/** The room takes the panel's exact shape. Cells are about 2.4 times as tall as wide, and 7.2 pixels across. */
 const shapeOf = (columns: number, rows: number) => {
-  const tall = (rows * 2.4) / Math.max(1, columns), h = Math.round(Math.min(1150, Math.max(500, 400 * tall)) / 10) * 10
-  return { h, wide: Math.round(Math.max(400, h / tall) / 10) * 10 }
+  const tall = (rows * 2.4) / Math.max(1, columns)
+  let w = Math.max(400, (columns * 7.2) / 1.1)
+  // Too short to play in, or too big to draw: zoom, never letterbox.
+  if (w * tall < 520) w = 520 / tall
+  w *= Math.min(1, Math.sqrt(900000 / (w * w * tall)))
+  return { h: Math.max(420, Math.round((w * tall) / 10) * 10), w: Math.max(400, Math.round(w / 10) * 10) }
 }
 const plan = async ($: EngineInterface, s: Run) => {
   const text = await $.fs.read(`${root}/${DIR}/plan.md`).catch(() => null)
@@ -59,7 +64,7 @@ const step = async ($: EngineInterface, pick?: { at: number; i: number }) => {
   const edits = queue.filter(q => q.power === 'edit').length
   queue = []
   await plan($, s)
-  fit(s, shape.h)
+  fit(s, shape.h, shape.w)
   if (pick && pick.at === s.at) choose(s, pick.i, 'you')
   if (!timer) {
     run = s
@@ -98,6 +103,7 @@ const tell = async ($: EngineInterface) => {
   await $.fs.write(`${root}/${DIR}/.gitignore`, '*\n').catch(() => {})
   await $.fs.write(`${root}/${DIR}/run.md`, `# Night Shift, run ${s.life.runs + 1}
 
+Panel: ${panel}
 Hero: ${s.hero}. Room ${s.room} of ${ROOMS}. Health ${s.hp} of ${s.max}.
 Weapons (three at most, level 5 at most): ${Object.entries(s.weapons).map(([k, l]) => `${name(k)[0]} ${l}`).join(', ')}
 Relics: ${s.relics.map(k => name(k)[0]).join(', ')}
@@ -189,23 +195,25 @@ export const register: Register = on => {
       const { Box, Text } = $.ui.resolve(e)
       return <Box flexDirection="column"><Text>{beat ? 'Playing' : 'Resting'}: {words}</Text><Text dimColor>{s.relics.map(r => RELICS[r][0]).join(', ')}</Text></Box>
     }
-    const now = await $.clock.now(), want = shapeOf(e.viewport?.columns ?? e.props.bodyColumns, e.viewport?.rows ?? 60)
-    if (want.h !== shape.h || want.wide !== shape.wide) {
+    const now = await $.clock.now(), columns = e.viewport?.columns ?? e.props.bodyColumns, rows = e.viewport?.rows ?? e.props.scroll.bodyRows
+    const want = shapeOf(columns, rows)
+    panel = `${e.viewport?.columns} by ${e.viewport?.rows}, body ${e.props.bodyColumns} by ${e.props.scroll.bodyRows}, ${e.props.placement}, picture ${want.w} by ${want.h}`
+    if (want.h !== shape.h || want.w !== shape.w) {
       shape = want
       // While it is dragged the picture just scales; once it settles, the room is refitted.
-      if (beat) { refit?.cancel(); refit = $.clock.after(400, () => void advance($)) }
+      if (beat) { refit?.cancel(); refit = $.clock.after(250, () => void advance($)) }
     }
-    const key = beat ? `${beats}` : `rest.${n}.${shape.h}.${shape.wide}`
-    if (drawn?.key !== key) drawn = { key, svg: beat ? draw(beat, shape.wide) : rest(run, shape.wide, shape.h) }
+    const key = beat ? `${beats}` : `rest.${n}.${shape.h}.${shape.w}`
+    if (drawn?.key !== key) drawn = { key, svg: beat ? draw(beat) : rest(run, shape.h, shape.w) }
     const { Box, Button, Svg } = $.ui.resolve(e)
     const live = current(now), cards = options(live)
     // Three side by side, whatever the panel's width.
-    const across = Math.max(70, Math.min(150, Math.floor(((e.viewport?.columns ?? e.props.bodyColumns) * 7.2 - 40) / 3)))
+    const across = Math.max(70, Math.min(150, Math.floor((columns * 7.2 - 40) / 3)))
     return (
-      <Box position="relative" flexDirection="column">
-        <Svg source={drawn.svg} alt={words} />
+      <Box position="relative" width="100%" height="100%" minHeight={rows} overflow="hidden">
+        <Box position="absolute" top={0} left={0} right={0}><Svg source={drawn.svg} alt={words} /></Box>
         {cards.length > 0 && (
-          <Box position="absolute" top={Math.round((e.viewport?.rows ?? 60) * 0.3)} left={0} right={0} justifyContent="center" gap={1}>
+          <Box position="absolute" top={Math.round(rows * ((TOP + 90) / shape.h))} left={0} right={0} justifyContent="center" gap={1}>
             {cards.map((c, i) => (
               <Button key={c.key} label={c.label} plain onPress={() => advance($, { at: live.at, i })}><Svg source={c.svg} alt={c.label} width={across} /></Button>
             ))}
