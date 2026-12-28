@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ship It card game</title>
+<meta name="claude:search" content="A playable 8-bit roguelike deckbuilder about software engineering. Play poker-style hands of floppy-disk cards to beat targets set by Lint, the CI queue and bosses such as Flaky test and Legacy codebase, and collect pixel helpers called daemons. Buttons stand in for coding events such as passing tests and merging a pull request. Looks like a beige 1990s computer with a teal screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="pc">
+  <header>
+    <h1>Ship It</h1>
+    <div id="track"></div>
+    <button id="sound" class="mini" aria-pressed="true">Sound on</button>
+    <button id="quit" class="mini">New run</button>
+  </header>
+  <section id="screen" aria-live="off"></section>
+  <section id="keys" aria-label="Pretend coding events"></section>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="banner" role="status"></div>
+<script src="rules.js"></script>
+<script src="sprites.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
