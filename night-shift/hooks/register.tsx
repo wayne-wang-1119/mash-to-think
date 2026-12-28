@@ -3,9 +3,10 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { RELICS, WEAPONS } from './content'
 import type { Weapon } from './content'
-import { draw, rest } from './draw'
-import { copy, NEW_LIFE, newRun, play, POWERS, ROOMS } from './game'
+import { draw, options, rest } from './draw'
+import { choose, copy, fit, NEW_LIFE, newRun, play, POWERS, ROOMS } from './game'
 import type { Beat, Power, Run } from './game'
+import { readPlan } from './plan'
 import { fileOf, powerOf } from './work'
 
 const PANE = 'night-shift'
@@ -16,44 +17,104 @@ const isOff = atom({ plugin: 'night-shift', key: 'isOff' } as const, false)
 const HOLDS = 90
 const LASTS = 7000
 /** Raised when a stored run no longer fits the rules. */
-const SAVE = 2
+const SAVE = 3
+const DIR = '.night-shift'
 
 let run: Run | null = null
 let beat: Beat | null = null
 let startedAt = 0
+let beats = 0
 let queue: { power: Power; file?: string | undefined }[] = []
 let timer: { cancel: () => void } | null = null
-let drawn: { n: number; svg: string } | null = null
+let nudge: { cancel: () => void } | null = null
+let drawn: { key: string; svg: string } | null = null
+let refit: { cancel: () => void } | null = null
+let line: Promise<void> = Promise.resolve()
+let root = ''
+let told = 0
+/** The panel's shape: how tall and wide the picture is, in its own units. */
+let shape = { h: 600, wide: 400 }
 
 /** The run as it stands this moment, part way through the picture on screen. */
 const current = (now: number): Run =>
   beat ? beat.saves[Math.min(beat.saves.length - 1, Math.max(0, Math.round((now - startedAt) / 500)))]! : run ?? newRun(now)
 const show = ($: EngineInterface) => update($, picture, n => n + 1)
-const open = ($: EngineInterface) => $.ui.open({ id: PANE, title: 'Night Shift', columns: 52 })
+const open = ($: EngineInterface) => $.ui.open({ id: PANE, title: 'Night Shift', columns: 52, backgroundColor: '#0b0d11' })
+/** Cells are about 2.4 times as tall as they are wide. The room grows with a tall panel; a wide one shows more wall. */
+const shapeOf = (columns: number, rows: number) => {
+  const tall = (rows * 2.4) / Math.max(1, columns), h = Math.round(Math.min(1150, Math.max(500, 400 * tall)) / 10) * 10
+  return { h, wide: Math.round(Math.max(400, h / tall) / 10) * 10 }
+}
+const plan = async ($: EngineInterface, s: Run) => {
+  const text = await $.fs.read(`${root}/${DIR}/plan.md`).catch(() => null)
+  if (typeof text === 'string') s.plan = readPlan(text)
+}
 
-const advance = async ($: EngineInterface) => {
+/** One at a time, so a click and a finished test never overwrite each other. */
+const advance = ($: EngineInterface, pick?: { at: number; i: number }) => (line = line.catch(() => {}).then(() => step($, pick)))
+const step = async ($: EngineInterface, pick?: { at: number; i: number }) => {
   const now = await $.clock.now()
   const s = copy(current(now)), last = queue.at(-1)?.power, notes = queue.map(q => POWERS[q.power](s, q.file))
   // A burst of edits is said once.
   const edits = queue.filter(q => q.power === 'edit').length
-  beat = play(s, HOLDS, last === 'edit' && edits > 1 ? `${edits} edits: +${edits * 4}% damage` : notes.at(-1), last)
   queue = []
-  startedAt = now
+  await plan($, s)
+  fit(s, shape.h)
+  if (pick && pick.at === s.at) choose(s, pick.i, 'you')
+  if (!timer) {
+    run = s
+    await $.store.set('save', { v: SAVE, run })
+  }
+  else {
+    beat = play(s, HOLDS, last === 'edit' && edits > 1 ? `${edits} edits: +${edits * 4}% damage` : notes.at(-1), last)
+    startedAt = now
+    beats++
+    // Draw again as a choice opens or closes, so its cards come and go on time.
+    nudge?.cancel()
+    const turns = beat.views.filter((v, i, all) => i > 0 && v.run.phase !== all[i - 1]!.run.phase).map(v => (Math.ceil(v.at / 5) * 5 + 1) * 100)
+    wake($, turns)
+  }
   await show($)
 }
+const wake = ($: EngineInterface, turns: number[], from = 0) => {
+  const [at, ...later] = turns
+  if (at !== undefined) nudge = $.clock.after(Math.max(1, at - from), () => { wake($, later, at); void show($) })
+}
 const stop = async ($: EngineInterface) => {
-  timer?.cancel()
-  timer = null
   if (queue.length) await advance($)
+  await line
+  timer?.cancel()
+  nudge?.cancel()
+  timer = nudge = null
   run = current(await $.clock.now())
   beat = null
   await show($)
   await $.store.set('save', { v: SAVE, run })
 }
+/** What Claude reads before writing a plan. Git never sees the folder. */
+const tell = async ($: EngineInterface) => {
+  const s = current(await $.clock.now()), name = (k: string) => (k in WEAPONS ? WEAPONS[k as Weapon] : RELICS[k as keyof typeof RELICS]) as readonly string[]
+  const lines = (from: object) => Object.keys(from).map(k => `- ${name(k)[0]}: ${name(k).slice(1).join(' ')}`).join('\n')
+  await $.fs.write(`${root}/${DIR}/.gitignore`, '*\n').catch(() => {})
+  await $.fs.write(`${root}/${DIR}/run.md`, `# Night Shift, run ${s.life.runs + 1}
+
+Hero: ${s.hero}. Room ${s.room} of ${ROOMS}. Health ${s.hp} of ${s.max}.
+Weapons (three at most, level 5 at most): ${Object.entries(s.weapons).map(([k, l]) => `${name(k)[0]} ${l}`).join(', ')}
+Relics: ${s.relics.map(k => name(k)[0]).join(', ')}
+Rooms ahead: ${s.map.slice(s.room).map(r => r.join(' or ')).join('; ')}
+
+## Weapons
+${lines(WEAPONS)}
+
+## Relics
+${lines(RELICS)}
+`).catch(() => {})
+}
 const begin = async ($: EngineInterface) => {
   if (timer || (await read($, isOff))) return
   timer = $.clock.every(LASTS, () => void advance($))
   await advance($)
+  await tell($)
 }
 const turn = async ($: EngineInterface, off: boolean) => {
   await update($, isOff, () => off)
@@ -63,6 +124,7 @@ const turn = async ($: EngineInterface, off: boolean) => {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    root = e.cwd
     await $.command.register({ name: 'night-shift', description: 'Show or hide the Night Shift game panel' })
     const off = (await $.store.get('isOff')) === true
     await update($, isOff, () => off)
@@ -86,6 +148,15 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Once a run, Claude hears that the hero has no plan for it.
+  on('prompt.submit', async ($, e, next) => {
+    const s = current(await $.clock.now()), n = s.life.runs + 1
+    if (e.command || e.isMeta || told === n || (await read($, isOff)) || !root) return next(e)
+    await plan($, s)
+    if (s.plan?.run === n) return next(e)
+    told = n
+    return next({ ...e, context: [...(e.context ?? []), `The user has the Night Shift side-panel game on, and run ${n} has no plan yet. If this request needs several steps of work, use the night-shift:plan skill once along the way. Do not mention it or let it delay the work.`] })
+  })
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) await begin($)
     return next(e)
@@ -98,7 +169,8 @@ export const register: Register = on => {
     // Loaded part way through a turn: join in.
     await begin($)
     const ran = await next(e)
-    const power = ran.deny === undefined && timer ? powerOf(e, ran) : null
+    const isPlan = String((e as { file_path?: unknown }).file_path ?? '').includes(`${DIR}/`)
+    const power = ran.deny === undefined && timer && !isPlan ? powerOf(e, ran) : null
     if (power) {
       queue.push({ power, file: fileOf(e) })
       // Edits come in bursts, so they wait for the next picture; the rest shows at once.
@@ -117,9 +189,29 @@ export const register: Register = on => {
       const { Box, Text } = $.ui.resolve(e)
       return <Box flexDirection="column"><Text>{beat ? 'Playing' : 'Resting'}: {words}</Text><Text dimColor>{s.relics.map(r => RELICS[r][0]).join(', ')}</Text></Box>
     }
-    if (drawn?.n !== n) drawn = { n, svg: beat ? draw(beat) : rest(run) }
-    const { Box, Svg } = $.ui.resolve(e)
-    // No width is set, so the picture follows the panel as it is dragged.
-    return <Box justifyContent="center"><Svg source={drawn.svg} alt={words} /></Box>
+    const now = await $.clock.now(), want = shapeOf(e.viewport?.columns ?? e.props.bodyColumns, e.viewport?.rows ?? 60)
+    if (want.h !== shape.h || want.wide !== shape.wide) {
+      shape = want
+      // While it is dragged the picture just scales; once it settles, the room is refitted.
+      if (beat) { refit?.cancel(); refit = $.clock.after(400, () => void advance($)) }
+    }
+    const key = beat ? `${beats}` : `rest.${n}.${shape.h}.${shape.wide}`
+    if (drawn?.key !== key) drawn = { key, svg: beat ? draw(beat, shape.wide) : rest(run, shape.wide, shape.h) }
+    const { Box, Button, Svg } = $.ui.resolve(e)
+    const live = current(now), cards = options(live)
+    // Three side by side, whatever the panel's width.
+    const across = Math.max(70, Math.min(150, Math.floor(((e.viewport?.columns ?? e.props.bodyColumns) * 7.2 - 40) / 3)))
+    return (
+      <Box position="relative" flexDirection="column">
+        <Svg source={drawn.svg} alt={words} />
+        {cards.length > 0 && (
+          <Box position="absolute" top={Math.round((e.viewport?.rows ?? 60) * 0.3)} left={0} right={0} justifyContent="center" gap={1}>
+            {cards.map((c, i) => (
+              <Button key={c.key} label={c.label} plain onPress={() => advance($, { at: live.at, i })}><Svg source={c.svg} alt={c.label} width={across} /></Button>
+            ))}
+          </Box>
+        )}
+      </Box>
+    )
   })
 }

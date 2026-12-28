@@ -1,8 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { draw, rest } from '../hooks/draw'
-import { copy, deal, NEW_LIFE, newRun, play, POWERS, ROOMS } from '../hooks/game'
+import { choose, copy, deal, NEW_LIFE, planned, WAIT, newRun, play, POWERS, ROOMS } from '../hooks/game'
 import type { Run } from '../hooks/game'
+import { readPlan } from '../hooks/plan'
 import { fileOf, powerOf } from '../hooks/work'
 
 const PANE = {
@@ -81,10 +82,32 @@ test('a merged pull request lasts beyond the run', () => {
   expect(newRun(6, s.life).max).toBe(newRun(6, LIFE).max + 1)
   expect(rest(s)).toMatch(/Resting/)
 })
+/** Plays on until a card is offered. */
+function toCards(seed: number): Run {
+  let s = newRun(seed, LIFE)
+  for (let i = 0; i < 60 && s.phase !== 'cards'; i++) { s.hp = s.max; s = play(s, 20).saves.at(-1)! }
+  return s
+}
+test('a choice waits for you, then the plan decides', () => {
+  const s = toCards(4), i = 2, c = s.cards[i]!
+  expect(s.phase).toBe('cards')
+  expect(play(s, 40).saves.at(-1)!.phase).toBe('cards')
+  const mine = copy(s)
+  expect(choose(mine, i, 'you')).toBe(true)
+  expect(mine.last).toMatch(/^You took/)
+  s.plan = readPlan(`run: 1\ncards: nonsense, ${c.w ?? c.r}\nhurt: Rest\nwhy: <b>x`)
+  expect(planned(s)).toEqual({ i, by: 'plan' })
+  expect(s.plan?.hurt).toEqual(['rest'])
+  expect(s.plan?.why).toBe('bx')
+  expect(play(s, WAIT + 5).saves.at(-1)!.last).toMatch(/plan took/)
+  expect(readPlan('hello')).toBe(null)
+})
 test('it plays in the side panel while Claude works, and nowhere else', async ($, on) => {
   mock.clock(on)
   const opened: string[] = []
   on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
+  on('fs.read', () => ({ deny: 'missing' }))
+  on('fs.write', () => ({ value: undefined }))
   on('command.register', () => ({ value: { command: 'night-shift' } }))
   on('store.get', () => ({ value: undefined }))
   on('store.set', () => ({ value: undefined }))
@@ -103,5 +126,21 @@ test('it plays in the side panel while Claude works, and nowhere else', async ($
   expect(await svg()).toMatch(/Tests passed/)
   await $.turn.complete({ turnId: 't', answer: '', durationMs: 1, isAborted: false, reason: 'answer' })
   expect(await svg()).toMatch(/Resting/)
+  await ui.unmount()
+})
+test('a card can be clicked in the panel', async ($, on) => {
+  mock.clock(on)
+  const s = toCards(4)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('command.register', () => ({ value: { command: 'night-shift' } }))
+  on('store.get', (_, e) => ({ value: e.key === 'save' ? { v: 3, run: s } : undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('fs.read', () => ({ deny: 'missing' }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: `${s.life.runs}-${s.room}-${s.at}-1` })
+  const svg = String(((await ui.find({ type: 'Svg' })) as { props?: { source?: string } } | undefined)?.props?.source)
+  expect(svg).toMatch(/You took/)
   await ui.unmount()
 })

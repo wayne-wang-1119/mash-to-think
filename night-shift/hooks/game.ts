@@ -1,29 +1,32 @@
 // Night Shift: the rules of a run. It plays alone; nothing here knows about Claude Code or how it is drawn.
 import { FOES, HEROES, PLACES, RELICS, WEAPONS } from './content'
 import type { Foe, Hero, Relic, Room, Weapon } from './content'
+import type { Plan } from './plan'
 
-type Body = { id: number; k: Foe; x: number; y: number; hp: number; full: number; born: number; elite?: boolean; act: number; vx: number; vy: number }
+type Body = { id: number; k: Foe; x: number; y: number; hp: number; full: number; born: number; elite?: boolean; act: number; lit?: number; vx: number; vy: number }
 type Shot = { id: number; x: number; y: number; vx: number; vy: number }
 export type Card = { w?: Weapon; r?: Relic; lv: number }
 /** What lasts between runs. */
 export type Life = { runs: number; wins: number; hearts: number; best: number; tier: number; edits: number; commits: number; passes: number }
 export type Run = {
-  r: number; t: number; id: number; h: number; hero: Hero; life: Life; phase: 'fight' | 'cards' | 'doors' | 'over'; at: number; won: boolean; by: string
+  r: number; t: number; id: number; h: number; hero: Hero; life: Life; phase: 'fight' | 'cards' | 'doors' | 'walk' | 'over'; at: number; won: boolean; by: string
   room: number; kind: Room; map: Room[][]; path: number[]; place: number; props: { x: number; y: number; k: string }[]; seed: number; toCome: number; began: number
   x: number; y: number; hp: number; max: number; safe: number; guard: boolean; saves: number; kills: number; power: number
   weapons: Partial<Record<Weapon, number>>; cool: Record<string, number>; relics: Relic[]; foes: Body[]; shots: Shot[]; hits: { at: number; id: number; dmg: number }[]
-  cards: Card[]; pick: number; extra: number
+  cards: Card[]; pick: number; extra: number; plan: Plan | null; last: string
 }
 export type Event = { at: number; len: number; svg: string }
 export type Track = { k: string; from: number; pts: [number, number][]; size: number; elite?: boolean }
-export type Beat = { ticks: number; tracks: Track[]; events: Event[]; views: { at: number; run: Run }[]; saves: Run[] }
+export type Beat = { ticks: number; tracks: Track[]; events: Event[]; views: { at: number; run: Run }[]; saves: Run[]; shakes: number[] }
 
 export const TICK = 0.1
 export const ROOMS = 10
 export const TOP = 104
-export const LOW = 92 // the map strip under the room
+export const LOW = 110 // the map and the last thing that happened, under the room
+/** How long a choice waits for a click before the plan decides. */
+export const WAIT = 150
 export const NEW_LIFE: Life = { runs: 0, wins: 0, hearts: 0, best: 0, tier: 0, edits: 0, commits: 0, passes: 0 }
-const CARDS = 30, CHOSEN = 16, DOORS = 26, RECAP = 75
+const RECAP = 75
 const BOSSES: Foe[] = ['legacy', 'outage', 'hydra']
 export const isBoss = (k: Foe) => BOSSES.includes(k)
 
@@ -56,7 +59,7 @@ export function newRun(seed: number, life: Life = NEW_LIFE, h = 600): Run {
   const max = 6 + Math.min(4, life.hearts)
   const s: Run = {
     r: g.r, t: 0, id: 1, h, hero, life: { ...life }, phase: 'fight', at: 0, won: false, by: '', room: 0, kind: 'fight', map, path: [], place: 0, props: [], seed: 0, toCome: 0, began: 0,
-    x: 200, y: h / 2, hp: max, max, safe: 0, guard: false, saves: 0, kills: 0, power: 0, weapons: { [H.weapon]: 1 }, cool: {}, relics: [H.relic], foes: [], shots: [], hits: [], cards: [], pick: 0, extra: 0,
+    x: 200, y: h / 2, hp: max, max, safe: 0, guard: false, saves: 0, kills: 0, power: 0, weapons: { [H.weapon]: 2 }, cool: {}, relics: [H.relic], foes: [], shots: [], hits: [], cards: [], pick: 0, extra: 0, plan: null, last: '',
   }
   enter(s, 0)
   return s
@@ -75,7 +78,7 @@ function enter(s: Run, door: number) {
     const p = { x: 55 + rnd(s) * 290, y: TOP + 60 + rnd(s) * (floorY(s) - TOP - 120), k: pick(s, ['rack', 'rack', 'desk', 'pot']) }
     if (Math.abs(p.x - 200) > 45 && s.props.every(o => Math.hypot(o.x - p.x, o.y - p.y) > 78)) s.props.push(p)
   }
-  s.toCome = s.kind === 'fight' ? 16 + s.room * 4 : s.kind === 'elite' ? 12 + s.room * 3 : 0
+  s.toCome = s.kind === 'fight' ? 13 + s.room * 6 : s.kind === 'elite' ? 8 + s.room * 5 : 0
   if (s.kind === 'elite') for (let i = 0; i < 2; i++) spawn(s, pick(s, kinds(s)), true)
   if (s.kind === 'boss') spawn(s, BOSSES[(s.seed + s.room) % 3]!)
 }
@@ -83,7 +86,7 @@ const kinds = (s: Run): Foe[] => (['bug', 'race', 'flaky', 'alert', 'leak', 'con
 function spawn(s: Run, k: Foe, elite = false, x?: number, y?: number) {
   let px = x ?? 200, py = y ?? TOP + 70
   if (x === undefined && !isBoss(k)) for (let i = 0; i < 8; i++) { px = 28 + rnd(s) * 344; py = TOP + 26 + rnd(s) * (floorY(s) - TOP - 40); if (Math.hypot(px - s.x, py - s.y) > 120) break }
-  const hp = FOES[k].hp * (1 + 0.23 * (s.room - 1)) * (1 + 0.22 * s.life.tier) * (elite ? 5 : 1)
+  const hp = FOES[k].hp * (1 + 0.29 * (s.room - 1)) * (1 + 0.22 * s.life.tier) * (elite ? 5 : 1)
   s.foes.push({ id: s.id++, k, x: px, y: py, hp, full: hp, born: s.t, act: s.t + 20 + Math.floor(rnd(s) * 25), vx: 0, vy: 0, ...(elite ? { elite } : {}) })
 }
 
@@ -102,10 +105,43 @@ function take(s: Run, c: Card) {
 }
 function offer(s: Run, relicsOnly: boolean) {
   s.cards = deal(s, relicsOnly)
-  // It likes to sharpen what it has, but not always.
-  const want = s.cards.map(c => rnd(s) * (c.w && c.lv > 1 ? 1.6 : 1))
-  s.pick = want.indexOf(Math.max(...want))
   s.phase = 'cards'; s.at = s.t
+}
+/** Which card or door the plan takes, or the hero's own guess where the plan is silent. */
+export function planned(s: Run): { i: number; by: 'plan' | 'guess' } {
+  const best = (want: number[]) => want.indexOf(Math.max(...want)), hurt = s.hp <= s.max * 0.5
+  if (s.phase === 'cards') {
+    const at = s.cards.map(c => s.plan?.cards.indexOf((c.w ?? c.r)!) ?? -1)
+    if (at.some(i => i >= 0)) return { i: best(at.map(i => (i < 0 ? -99 : -i))), by: 'plan' }
+    return { i: best(s.cards.map(c => (c.w && c.lv > 1 ? 2 : c.w ? 1 : 1.5))), by: 'guess' }
+  }
+  const doors = s.map[s.room] ?? [], order = (hurt ? s.plan?.hurt : s.plan?.healthy) ?? [], at = doors.map(d => order.indexOf(d))
+  if (at.some(i => i >= 0)) return { i: best(at.map(i => (i < 0 ? -99 : -i))), by: 'plan' }
+  return { i: best(doors.map(d => (d === 'rest' ? (hurt ? 9 : 0) : d === 'loot' ? 3 : d === 'elite' ? (hurt ? -1 : 2) : 1))), by: 'guess' }
+}
+/** Takes a card or a door. False when there is nothing to choose, or not that one. */
+export function choose(s: Run, i: number, by: 'you' | 'plan' | 'guess'): boolean {
+  const who = { you: 'You', plan: 'Claude’s plan', guess: 'The hero' }[by]
+  if (s.phase === 'cards' && s.cards[i]) {
+    const c = s.cards[i]!
+    take(s, c)
+    s.last = `${who} took ${(c.w ? WEAPONS[c.w] : RELICS[c.r!])[0]}`
+    if (s.extra > 0) { s.extra--; offer(s, false) }
+    else if (s.room === ROOMS) finish(s, true)
+    else { s.phase = 'doors'; s.at = s.t; if (s.map[s.room]!.length === 1) { s.pick = 0; s.phase = 'walk' } }
+    return true
+  }
+  if (s.phase !== 'doors' || !s.map[s.room]?.[i]) return false
+  s.pick = i; s.phase = 'walk'; s.at = s.t
+  s.last = `${who} picked the ${{ fight: 'fight', elite: 'elite fight', loot: 'treasure', rest: 'rest', boss: 'boss' }[s.map[s.room]![i]!]} door`
+  return true
+}
+/** Fits the room to a panel of another shape. */
+export function fit(s: Run, h: number) {
+  if (s.h === h) return
+  s.h = h
+  s.props = s.props.filter(p => p.y < floorY(s) - 30)
+  s.y = Math.min(s.y, floorY(s) - 14)
 }
 
 /** What real work does to the run. Each returns the words shown for it. */
@@ -123,6 +159,7 @@ export const POWERS = {
 } satisfies Record<string, (s: Run, what?: string) => string>
 export type Power = keyof typeof POWERS
 
+const GORE: Record<Foe, string> = { bug: '#a35f5a', flaky: '#739a6b', leak: '#6688ab', conflict: '#8878ae', race: '#c0a565', alert: '#b0675f', legacy: '#aaa486', outage: '#b98255', hydra: '#739a6b' }
 const INK = { line: '#8fc0c0', gold: '#c9ad6d', violet: '#a594cf', green: '#93bb87', red: '#c07a70' }
 const ring = (x: number, y: number, a: number, b: number, c: string, i: number, len: number, w = 5) =>
   `<circle cx="${n1(x)}" cy="${n1(y)}" r="${a}" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="${w}" opacity=".6"><animate attributeName="r" from="${a}" to="${b}" begin="${secs(i)}" dur="${secs(len)}" fill="freeze"/><animate attributeName="opacity" from=".65" to="0" begin="${secs(i)}" dur="${secs(len)}" fill="freeze"/></circle>`
@@ -130,21 +167,28 @@ const ring = (x: number, y: number, a: number, b: number, c: string, i: number, 
 /** Plays `ticks` on from `start`, keeping what a drawing of them needs. */
 export function play(start: Run, ticks: number, note?: string, power?: Power): Beat {
   let s = copy(start)
-  const beat: Beat = { ticks, tracks: [], events: [], views: [], saves: [] }
+  const beat: Beat = { ticks, tracks: [], events: [], views: [], saves: [], shakes: [] }
   const live = new Map<string, Track>()
-  let seen = '', numbers = 0, i = 0, burst = power === 'pass' || power === 'merge'
+  let seen = '', numbers = 0, flashes = 0, i = 0, burst = power === 'pass' || power === 'merge'
   const fx = (len: number, svg: string) => beat.events.push({ at: i, len, svg })
   const say = (text: string, y = 0, len = 34) => fx(len, `<g transform="translate(200 ${y || floorY(s) + 4})"><rect x="${-text.length * 3.7 - 10}" y="-14" width="${text.length * 7.4 + 20}" height="21" fill="#0b0d11" opacity=".8"/><text class="say">${text}</text></g>`)
   const rise = (x: number, y: number, text: string, cls: string) => fx(8, `<text class="${cls}" x="${n1(x)}" y="${n1(y)}">${text}<animate attributeName="y" from="${n1(y)}" to="${n1(y - 16)}" begin="${secs(i)}" dur=".8s" fill="freeze"/></text>`)
-  const hurt = (f: Body, base: number) => {
+  const hurt = (f: Body, base: number, push = 5) => {
     if (f.k === 'flaky' && Math.floor((s.t + f.id * 7) / 14) % 3 === 0) return
     let d = base * (1 + 0.04 * s.power) * (has(s, 'debt') ? 1.45 : 1) * (has(s, 'cache') && s.t - s.began < 50 ? 2 : 1) * (has(s, 'logs') && (f.elite || isBoss(f.k)) ? 1.35 : 1)
     const crit = has(s, 'eye') && rnd(s) < 1 / 6
     if (crit) d *= 3
     f.hp -= d
+    const dx = f.x - s.x, dy = f.y - s.y, l = Math.hypot(dx, dy) || 1, z = FOES[f.k].size * (f.elite ? 1.6 : 1) * 1.3
+    if (!isBoss(f.k)) { f.x += (dx / l) * push * (f.elite ? 0.4 : 1); f.y += (dy / l) * push * (f.elite ? 0.4 : 1) }
+    if ((f.lit ?? -9) < s.t - 2 && flashes++ < 70) {
+      f.lit = s.t
+      fx(1, `<use href="#${f.k}-lit" x="${n1(f.x - z / 2)}" y="${n1(f.y - z / 2)}" width="${n1(z)}" height="${n1(z)}" opacity=".7"/>`)
+      fx(2, `<use href="#spark" transform="translate(${n1(f.x - (dx / l) * z * 0.3)} ${n1(f.y - (dy / l) * z * 0.3)}) rotate(${(f.id * 37 + s.t * 53) % 90}) scale(${crit ? 1.7 : d > 24 ? 1.25 : 0.9})"/>`)
+    }
     if ((crit || d > 24) && numbers++ < 26) rise(f.x, f.y - FOES[f.k].size / 2, String(Math.round(d)), crit ? 'crit' : 'dmg')
   }
-  if (note) say(note)
+  if (note) { say(note); s.last = note }
 
   for (; i <= ticks; i++) {
     if (i % 5 === 0) beat.saves.push(copy(s))
@@ -158,7 +202,7 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
     for (const f of s.foes) put(tag + f.id, f.k, f.x, f.y, FOES[f.k].size * (f.elite ? 1.6 : 1), f.elite)
     for (const b of s.shots) put(`${tag}s${b.id}`, 'shot', b.x, b.y, 9)
     const boss = s.foes.find(f => isBoss(f.k))
-    const now = [s.life.runs, s.room, s.phase, s.phase === 'cards' && s.t - s.at >= CHOSEN, s.at, s.hp, s.max, s.saves, s.power, JSON.stringify(s.weapons), s.relics.length, boss ? Math.ceil((boss.hp / boss.full) * 24) : 0, Math.ceil((s.toCome + s.foes.length) / 3)].join()
+    const now = [s.life.runs, s.room, s.phase, s.at, s.pick, s.last, s.hp, s.max, s.saves, s.power, JSON.stringify(s.weapons), s.relics.length, boss ? Math.ceil((boss.hp / boss.full) * 24) : 0, Math.ceil((s.toCome + s.foes.length) / 3)].join()
     if (now !== seen) { seen = now; beat.views.push({ at: i, run: { ...s, foes: s.foes.filter(f => isBoss(f.k)), props: s.props, shots: [], hits: [], cool: {}, toCome: s.toCome + s.foes.length } }) }
     if (i === ticks) break
     s.t++
@@ -167,29 +211,19 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
       if (s.t - s.at > RECAP) s = newRun(Math.floor(rnd(s) * 2 ** 31), s.life, s.h)
       continue
     }
-    if (s.phase === 'cards') {
-      if (s.t - s.at < CARDS) continue
-      const got = s.cards[s.pick]
-      if (got) take(s, got)
-      if (s.extra > 0) { s.extra--; offer(s, false); continue }
-      if (s.room === ROOMS) { finish(s, true); continue }
-      s.phase = 'doors'; s.at = s.t
-      const doors = s.map[s.room]!
-      // Hurt, it looks for rest; healthy, it looks for trouble.
-      const want = doors.map(d => rnd(s) + (d === 'rest' ? (s.hp < s.max * 0.5 ? 2 : -0.6) : d === 'loot' ? 0.5 : d === 'elite' ? (s.hp > s.max * 0.7 ? 0.4 : -1) : 0))
-      s.pick = want.indexOf(Math.max(...want))
+    if (s.phase === 'cards' || s.phase === 'doors') {
+      if (s.t - s.at >= WAIT) { const p = planned(s); choose(s, p.i, p.by) }
       continue
     }
-    if (s.phase === 'doors') {
-      const n = s.map[s.room]!.length, tx = doorX(s.pick, n), ty = TOP - 2, d = Math.hypot(tx - s.x, ty - s.y)
-      if (s.t - s.at > 8 && d > 6) { const v = Math.max(9, d / 8); s.x += ((tx - s.x) / d) * v; s.y += ((ty - s.y) / d) * v }
-      if (s.t - s.at > DOORS && d <= 12) enter(s, s.pick)
+    if (s.phase === 'walk') {
+      const n = s.map[s.room]!.length, tx = doorX(s.pick, n), ty = TOP - 2, d = Math.hypot(tx - s.x, ty - s.y), v = Math.max(11, d / 7)
+      if (d > v) { s.x += ((tx - s.x) / d) * v; s.y += ((ty - s.y) / d) * v } else enter(s, s.pick)
       continue
     }
 
     // ---- the fight
     const age = s.t - s.began
-    if (s.toCome > 0 && age > 6 && s.t % 4 === 0 && s.foes.length < 26 + s.room) {
+    if (s.toCome > 0 && age > 6 && s.t % 5 === 0 && s.foes.length < 12 + s.room * 2) {
       const pack = Math.min(s.toCome, 2 + Math.floor(s.room / 3))
       for (let k = 0; k < pack; k++) spawn(s, rnd(s) < 0.5 ? 'bug' : pick(s, kinds(s)))
       s.toCome -= pack
@@ -210,9 +244,9 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
         if (s.t >= f.act + 15) f.act = s.t + wait
       } else if (f.k === 'alert') {
         if (d < 130) v = -v
-        if (s.t >= f.act) { f.act = s.t + 28; s.shots.push({ id: s.id++, x: f.x, y: f.y, vx: ux * 5, vy: uy * 5 }) }
+        if (s.t >= f.act) { f.act = s.t + 28; s.shots.push({ id: s.id++, x: f.x, y: f.y, vx: ux * 5, vy: uy * 5 }); fx(3, ring(f.x, f.y, 6, 20, INK.red, i, 3, 3)) }
       } else if (f.k === 'legacy' && s.t >= f.act) {
-        f.act = s.t + 32
+        f.act = s.t + 32; beat.shakes.push(i); fx(6, ring(f.x, f.y + 20, 20, 110, INK.gold, i, 6, 5))
         for (let k = 0; k < 9; k++) { const a = (k / 9) * 6.283 + s.t; s.shots.push({ id: s.id++, x: f.x, y: f.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4 }) }
         for (let k = 0; k < 3; k++) spawn(s, 'bug', false, f.x + k * 16 - 16, f.y + 34)
       } else if (f.k === 'hydra' && s.t >= f.act) {
@@ -255,8 +289,9 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
       s.foes = s.foes.filter(f => f.hp > 0)
       for (const f of fell) {
         s.kills++
-        const z = FOES[f.k].size * (f.elite ? 1.6 : 1)
-        fx(4, `<use href="#poof" x="${n1(f.x - z / 2)}" y="${n1(f.y - z / 2)}" width="${n1(z)}" height="${n1(z)}"/>`)
+        const z = (FOES[f.k].size * (f.elite ? 1.6 : 1)) / 25
+        fx(5, `<g transform="translate(${n1(f.x)} ${n1(f.y)})"><use href="#debris" color="${GORE[f.k]}"><animateTransform attributeName="transform" type="scale" from="${n1(z * 0.5)}" to="${n1(z * 1.9)}" begin="${secs(i)}" dur=".5s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" begin="${secs(i)}" dur=".5s" fill="freeze"/></use></g>`)
+        if (f.elite || isBoss(f.k)) beat.shakes.push(i)
         if (has(s, 'gc') && s.kills % 18 === 0 && s.hp < s.max) { s.hp++; rise(s.x, s.y - 22, '+1', 'heal') }
         if (f.k === 'conflict') { spawn(s, 'bug', false, f.x - 10, f.y); spawn(s, 'bug', false, f.x + 10, f.y) }
         if (has(s, 'chain')) { fx(4, ring(f.x, f.y, 5, 36, INK.red, i, 4, 3)); for (const o of s.foes) if (Math.hypot(o.x - f.x, o.y - f.y) < 40) hurt(o, 6 + s.room) }
@@ -273,7 +308,9 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
     if (has(s, 'phones') && rnd(s) < 0.2) return rise(s.x, s.y - 20, 'Dodged', 'heal')
     if (s.guard) { s.guard = false; return rise(s.x, s.y - 20, 'Blocked', 'heal') }
     s.hp -= f && (f.elite || isBoss(f.k)) && s.room > 5 ? 2 : 1
-    fx(4, `<circle cx="${n1(s.x)}" cy="${n1(s.y)}" r="24" fill="${INK.red}" opacity=".32"/>`)
+    beat.shakes.push(i)
+    fx(2, `<use href="#hero-lit" x="${n1(s.x - 22)}" y="${n1(s.y - 22)}" width="44" height="44" opacity=".9"/>`)
+    fx(4, `<rect x="6" y="62" width="388" height="${s.h - LOW - 68}" fill="none" stroke="${INK.red}" stroke-width="12" opacity=".4"/>`)
     for (const o of s.foes) { const ax = o.x - s.x, ay = o.y - s.y, l = Math.hypot(ax, ay) || 1; if (l < 70 && !isBoss(o.k)) { o.x += (ax / l) * 26; o.y += (ay / l) * 26 } }
     if (s.hp > 0) return
     const revive = s.saves > 0 ? 'Back to your last commit' : has(s, 'backup') ? 'Restored from backup' : ''
@@ -297,7 +334,7 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
     if (!near.length) return
     for (const w of Object.keys(s.weapons) as Weapon[]) {
       const L = s.weapons[w]!, more = has(s, 'keyboard') ? 1 : 0
-      if (w === 'lint') { for (const { f, d } of near) if (Math.abs(d - (30 + L * 5) * reach) < 9 + FOES[f.k].r && s.t % 2 === 0) hurt(f, 1.7 + 1.1 * L); continue }
+      if (w === 'lint') { for (const { f, d } of near) if (Math.abs(d - (30 + L * 5) * reach) < 9 + FOES[f.k].r && s.t % 2 === 0) hurt(f, 1.7 + 1.1 * L, 2); continue }
       if ((s.cool[w] ?? 0) > s.t) continue
       const every = { tests: 9 - L * 0.7, grep: 24 - 2 * L, refactor: 28 - 2.5 * L, hotfix: 20 - 2 * L, duck: 22 - 2 * L }[w]
       s.cool[w] = s.t + Math.max(2, Math.round(every * (has(s, 'coffee') ? 0.8 : 1)))
@@ -305,26 +342,26 @@ export function play(start: Run, ticks: number, note?: string, power?: Power): B
       if (w === 'tests') near.slice(0, 1 + Math.floor(L / 2) + more).forEach(({ f, d }) => {
         const fly = clamp(Math.round(d / 50), 1, 4)
         s.hits.push({ at: s.t + fly, id: f.id, dmg: 7 + 2.4 * L })
-        fx(fly, `<use href="#i-tests" width="13" height="13" x="-6.5" y="-6.5"><animateTransform attributeName="transform" type="translate" from="${n1(s.x)} ${n1(s.y)}" to="${n1(f.x)} ${n1(f.y)}" begin="${secs(i)}" dur="${secs(fly)}" fill="freeze"/></use>`)
+        fx(fly, `<g><animateTransform attributeName="transform" type="translate" from="${n1(s.x)} ${n1(s.y)}" to="${n1(f.x)} ${n1(f.y)}" begin="${secs(i)}" dur="${secs(fly)}" fill="freeze"/><use href="#bolt" transform="rotate(${n1((Math.atan2(f.y - s.y, f.x - s.x) * 180) / Math.PI)})"/></g>`)
       })
       else if (w === 'grep') {
         const t = near[Math.floor(rnd(s) * Math.min(4, near.length))]!, a = Math.atan2(t.f.y - s.y, t.f.x - s.x), wide = 7 + L * 2
         for (const f of s.foes) { const px = f.x - s.x, py = f.y - s.y, along = px * Math.cos(a) + py * Math.sin(a); if (along > 0 && Math.abs(-px * Math.sin(a) + py * Math.cos(a)) < wide + FOES[f.k].r * 0.6) hurt(f, 13 + 6 * L) }
-        fx(4, `<g transform="translate(${n1(s.x)} ${n1(s.y)}) rotate(${n1((a * 180) / Math.PI)})"><rect x="14" y="${-wide}" width="420" height="${wide * 2}" fill="${INK.line}" opacity=".22"/><rect x="14" y="-2" width="420" height="4" fill="#cfe3df" opacity=".7"/></g>`)
+        fx(4, `<g transform="translate(${n1(s.x)} ${n1(s.y)}) rotate(${n1((a * 180) / Math.PI)})"><path d="M12 -2L60 ${-wide}H440V${wide}H60L12 2z" fill="${INK.line}" opacity=".25"/><rect x="12" y="-3" width="430" height="6" fill="#cfe3df" opacity=".8"><animate attributeName="height" from="6" to="1" begin="${secs(i)}" dur=".4s" fill="freeze"/></rect><circle cx="14" r="9" fill="${INK.line}" opacity=".5"/></g>`)
       } else if (w === 'refactor') {
         const r = (50 + 10 * L) * reach
-        for (const { f, d } of near) if (d < r + FOES[f.k].r) { hurt(f, 9 + 4.5 * L); if (!isBoss(f.k)) { f.x += ((f.x - s.x) / (d || 1)) * 16; f.y += ((f.y - s.y) / (d || 1)) * 16 } }
+        for (const { f, d } of near) if (d < r + FOES[f.k].r) { hurt(f, 9 + 4.5 * L, 20) }
         fx(6, ring(s.x, s.y, 14, Math.round(r), INK.violet, i, 6, 6))
       } else if (w === 'hotfix') for (let k = 0; k < 1 + Math.ceil(L / 2) + more; k++) {
         const { f } = pick(s, near)
         hurt(f, 13 + 5 * L)
-        const bolt = `M${n1(f.x + 12)} ${n1(f.y - 130)}L${n1(f.x - 9)} ${n1(f.y - 66)}L${n1(f.x + 7)} ${n1(f.y - 58)}L${n1(f.x)} ${n1(f.y)}`
+        const bolt = `M${n1(f.x + 12)} ${n1(f.y - 130)}L${n1(f.x - 9)} ${n1(f.y - 66)}L${n1(f.x + 7)} ${n1(f.y - 58)}L${n1(f.x)} ${n1(f.y)}M${n1(f.x - 9)} ${n1(f.y - 66)}l-16 20l5 5l-10 17`
         fx(3, `<path d="${bolt}" fill="none" stroke="${INK.gold}" stroke-width="7" opacity=".3"/><path d="${bolt}" fill="none" stroke="#e8dcae" stroke-width="2.5" opacity=".9"/><ellipse cx="${n1(f.x)}" cy="${n1(f.y + 8)}" rx="16" ry="7" fill="${INK.gold}" opacity=".35"/>`)
       }
       else if (w === 'duck') {
         const { f } = pick(s, near.slice(0, 5)), l = Math.hypot(f.x - s.x, f.y - s.y) || 1, R = 150 * reach, tx = s.x + ((f.x - s.x) / l) * R, ty = s.y + ((f.y - s.y) / l) * R
         for (const o of s.foes) { const u = clamp(((o.x - s.x) * (tx - s.x) + (o.y - s.y) * (ty - s.y)) / (R * R), 0, 1); if (Math.hypot(o.x - s.x - (tx - s.x) * u, o.y - s.y - (ty - s.y) * u) < 14 + FOES[o.k].r) hurt(o, 14 + 6 * L) }
-        fx(9, `<use href="#i-duck" width="22" height="22" x="-11" y="-11"><animateTransform attributeName="transform" type="translate" values="${n1(s.x)} ${n1(s.y)};${n1(tx)} ${n1(ty)};${n1(s.x)} ${n1(s.y)}" begin="${secs(i)}" dur=".9s" fill="freeze"/></use>`)
+        fx(9, `<use href="#i-duck" width="30" height="30" x="-15" y="-15"><animateTransform attributeName="transform" type="rotate" from="0" to="720" begin="${secs(i)}" dur=".9s" fill="freeze"/><animateTransform attributeName="transform" additive="sum" type="translate" values="${n1(s.x)} ${n1(s.y)};${n1(tx)} ${n1(ty)};${n1(s.x)} ${n1(s.y)}" begin="${secs(i)}" dur=".9s" fill="freeze"/></use>`)
       }
     }
   }

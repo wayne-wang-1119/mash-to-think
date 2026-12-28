@@ -1,10 +1,12 @@
 # Night Shift
 
-A roguelike in the side panel that plays itself while Claude works. You never click it. Your real work powers the run.
+A roguelike in the side panel that plays itself while Claude works. Your real work powers the run, and you make the big choices.
 
-Each run is ten rooms on a branching map, with a boss in rooms 5 and 10. After each room the hero takes one of three
-cards, then picks a door: fight, elite, treasure or rest. Death ends the run and the next one starts from nothing, with a
-new hero, map and cards.
+Each run is ten rooms on a branching map, with a boss in rooms 5 and 10. After each room the game offers three cards, then
+the doors ahead: fight, elite, treasure or rest. Death ends the run and the next one starts with a new hero, map and cards.
+
+**Who chooses:** click a card or a door. After 15 seconds without a click the hero follows the plan Claude wrote with the
+`night-shift:plan` skill, in `.night-shift/plan.md`. You can edit that file too. With no plan, the hero guesses.
 
 | When this happens in your session | In the game |
 | --- | --- |
@@ -22,3 +24,5 @@ and a harder tier after each win.
 - `/night-shift` hides or shows the panel. Closing the panel hides it too.
 - The picture shows in the desktop app, VS Code and mobile. The terminal gets text only.
 - It makes no network requests. It saves the current run, your lifetime counts and whether it is hidden.
+- It keeps `run.md` and `plan.md` in `.night-shift/` in your project, a folder it hides from git.
+- Once a run, it adds a short note to one of your prompts asking Claude to write a plan.
