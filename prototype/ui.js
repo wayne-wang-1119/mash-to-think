@@ -2,15 +2,16 @@
 const $ = id => document.getElementById(id)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
-let me = store.get('shipit.career', { bugs: 0, tests: 0, mash: 0, prs: 0, wins: [0, 0, 0], best: 0 })
+// What this player has done, and which parts of the game they have been shown.
+const me = { wins: [0, 0, 0], seen: {}, ...store.get('shipit.career', {}) }
 let G = store.get('shipit.run', null)
-if (G?.v !== 1) G = null
-let deck = 'starter', level = 0, busy = false, fast = false, sound = true, fresh = true
+if (G?.v !== 2) G = null
+let deck = 'standard', level = 0, busy = false, fast = false, sound = true, fresh = true, help = false
 
 const save = () => { store.set('shipit.run', G); store.set('shipit.career', me) }
 const wait = ms => new Promise(r => setTimeout(r, fast || calm ? ms / 5 : ms))
-const fmt = n => Math.round(n * 10) / 10 >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : (Math.round(n * 10) / 10).toLocaleString('en-US')
-const unlocked = d => !DECKS[d].need || me[DECKS[d].need[0]] >= DECKS[d].need[1]
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : (Math.round(n * 10) / 10).toLocaleString('en-US')
+const SHAPE = ['●', '■', '▲', '◆']
 
 // ---------- sound: square waves, like the machine it lives in
 let ac
@@ -55,129 +56,138 @@ function float(el, text, big) {
 }
 function banner(text, sub = '') { const b = $('banner'); b.innerHTML = `<div>${text}</div><small>${sub}</small>`; replay(b, 'on'); setTimeout(() => b.classList.remove('on'), 1300) }
 
-// ---------- drawing
-function face(c) {
-  if (c.bug) return `<span class="disk" style="--c:#6b6774"><span class="lab">${sprite('bug')}<small>Bug</small></span></span>`
-  return `<span class="disk" style="--c:${SUITS[c.s].c}"><span class="lab"><span class="num">${rankName(c.r)}</span><small><span class="long">${SUITS[c.s].name}</span><span class="short">${SUITS[c.s].short}</span></small>${c.up ? `<i>+${c.up * 25}</i>` : ''}</span></span>`
+// ---------- what to explain right now
+const guided = () => !me.seen.basics
+const showsKeys = () => me.seen.basics
+const showsMash = () => me.seen.mash || (me.seen.basics && G.round === 2)
+function coach() {
+  if (guided()) {
+    const pair = evaluate(G.sel.map(i => cardOf(G, i))).id === 'pair'
+    if (G.left === 4 && G.discards === 3) return pair ? ['That is a pair. Your score is points × mult. Press Play hand.', '#play'] : ['Matching cards score. Tap the two 9s.', '.nine']
+    if (G.discards === 3) return [`Reach ${G.target} before you run out of hands. To swap cards you don't want, tap them and press Discard.`, G.sel.length ? '#discard' : '']
+    return ['Bigger matches score more, like three of a kind or five of one colour. Stuck? Press Hint.', '#hint']
+  }
+  if (!me.seen.code) return ['New: your coding makes you stronger. Try Tests pass.', '.key.tests']
+  if (showsMash() && !me.seen.mash) return ['New: +1 boosts your next hand. You get 5 each round, so stack them on a good one.', '#mash']
+  return null
 }
-function daemonHTML(d, i) {
-  const D = DAEMONS[d.id], extra = d.id === 'goblin' ? ` (now +${d.n})` : d.id === 'streak' ? ` (now +${G.streak * 3})` : ''
-  return `<button class="daemon ${i === G.asleep && G.screen === 'play' ? 'zzz' : ''}" data-d="${i}" title="${D.text}">${sprite(d.id)}<b>${D.name}</b>${D.text}${extra}</button>`
-}
-const daemonRow = () => `<div id="daemons">${[0, 1, 2, 3, 4].map(i => G.daemons[i] ? daemonHTML(G.daemons[i], i) : '<div class="slot">Free slot</div>').join('')}</div>`
 
+// ---------- drawing
+const face = c => `<span class="disk" style="--c:${SUITS[c.s].c}"><span class="lab"><span class="num">${rankName(c.r)}</span><em style="color:${SUITS[c.s].c}">${SHAPE[c.s]}</em>${c.up ? `<i>+${c.up * 25}</i>` : ''}</span></span>`
+const roundNo = () => G.sprint * 3 + G.round + 1
 function track() {
-  if (!G || G.screen === 'title') return ''
+  if (!G) return ''
+  const now = roundNo() - 1
   return [0, 1, 2].flatMap(s => ['lint', 'ci', G.bosses[s]].map((f, r) => {
-    const at = s * 3 + r, now = G.sprint * 3 + G.round, done = at < now || (at === now && G.screen === 'shop') || G.screen === 'won'
-    return `<i class="${done ? 'done' : at === now ? 'now' : ''} ${r === 0 && s ? 'gap' : ''}" title="Sprint ${s + 1}: ${FOES[f].name}">${sprite(f, FOES[f].name)}</i>`
+    const at = s * 3 + r, done = at < now || (at === now && G.screen !== 'play' && G.screen !== 'over')
+    return `<i class="${done ? 'done' : at === now ? 'now' : ''} ${r === 0 && s ? 'gap' : ''}" title="Round ${at + 1}: ${FOES[f][0]}">${sprite(f, FOES[f][0])}</i>`
   })).join('')
 }
 function titleHTML() {
-  return `<div id="parade">${['duck', 'cat', 'goblin'].map(s => `<div>${sprite(s)}</div>`).join('')}<div class="boss">${sprite('legacy')}</div>${['flaky', 'friday', 'raccoon'].map(s => `<div>${sprite(s)}</div>`).join('')}</div>
-  <h2 class="t">Beat the legacy codebase</h2>
-  <p class="mid">Play hands of floppy disks to hit each target. Real engineering work makes your deck stronger.</p>
-  <div class="cols">${Object.entries(DECKS).map(([id, d]) => `<button class="box" data-deck="${id}" aria-pressed="${deck === id}" ${unlocked(id) ? '' : 'disabled'}><b>${d.name}</b>${unlocked(id) ? d.text : `Locked. ${d.need[2]} (${me[d.need[0]]} so far)`}</button>`).join('')}</div>
-  <div class="cols">${LEVELS.map((l, i) => `<button class="box" data-level="${i}" aria-pressed="${level === i}"><b>${l.name}${me.wins[i] ? ` (won ${me.wins[i]})` : ''}</b>${l.text}</button>`).join('')}</div>
-  <button class="go" id="start">Start run</button>`
+  const won = me.wins.some(Boolean), box = (k, id, o, on) => `<button class="box" data-${k}="${id}" aria-pressed="${on}"><b>${o.name}</b>${o.text}</button>`
+  return `<div id="parade">${['duck', 'cat'].map(s => `<div>${sprite(s)}</div>`).join('')}<div class="boss">${sprite('legacy')}</div>${['raccoon', 'manager'].map(s => `<div>${sprite(s)}</div>`).join('')}</div>
+  <h2 class="t">Ship It</h2><p class="mid">A card game that gets easier the more you ship.</p>
+  ${won ? `<div class="cols">${LEVELS.map((l, i) => box('level', i, l, level === i)).join('')}</div><div class="cols">${Object.entries(DECKS).map(([id, d]) => box('deck', id, d, deck === id)).join('')}</div>` : ''}
+  <button class="go wide" id="start">Play</button>`
 }
-function calcNow() {
-  if (!G.sel.length) return { name: 'Pick 1 to 5 disks', sub: 'Pairs, runs or one team score more', p: 0, h: 0 }
-  const id = evaluate(G.sel.map(i => cardOf(G, i))).id, [p, h] = handBase(G, id)
-  return { name: HANDS[id][0], sub: `${HANDS[id][1]}, level ${G.lv[id] || 1}`, p, h }
+function calc() {
+  if (!G.sel.length) return ['Your hand', 'Tap cards to select up to 5', 0, 0]
+  const { id, scoring } = evaluate(G.sel.map(i => cardOf(G, i))), [p, h] = handBase(G, id)
+  return [HANDS[id][0], HANDS[id][1], p + scoring.reduce((a, c) => a + cardPower(c), 0), h + (G.mash * 3)]
 }
 function playHTML() {
-  const f = FOES[G.foe], c = calcNow(), rule = G.rule && FOES[G.rule]
-  return `<div id="stage"><div id="foe">${sprite(G.foe, f.name)}</div><div><h2>${f.name}</h2><p>${f.line}</p>${rule ? `<p class="rule">${rule.rule}</p>` : ''}
+  const [name, rule] = FOES[G.foe], why = G.rule && FOES[G.rule][1], [n, sub, p, h] = calc(), tip = coach()
+  return `<div id="stage"><div id="foe">${sprite(G.foe, name)}</div><div><h2>${name}</h2>${why ? `<p class="rule">${why}</p>` : ''}
     <div id="goal"><div id="fill" style="width:${Math.min(100, 100 * G.score / G.target)}%"></div><b><span id="score">${fmt(G.score)}</span><span>Goal ${fmt(G.target)}</span></b></div></div></div>
-  ${daemonRow()}
-  <div id="calc"><div><b id="hname">${c.name}</b><small>${c.sub}</small></div><div class="p"><span class="num" id="pw">${fmt(c.p)}</span><small>power</small></div><span class="num">×</span><div class="h"><span class="num" id="hy">${fmt(c.h)}</span><small>hype</small></div></div>
-  <div id="hand">${G.hand.map((id, i) => { const k = cardOf(G, id), on = G.sel.includes(id); return `<button class="card ${fresh ? 'deal' : ''} ${G.link?.includes(id) ? 'link' : ''}" style="animation-delay:${i * 40}ms" data-card="${id}" aria-pressed="${on}" aria-label="${k.bug ? 'Bug' : rankName(k.r) + ' ' + SUITS[k.s].name}">${face(k)}</button>` }).join('')}</div>
-  <div id="acts"><button class="go" id="deploy" ${G.sel.length ? '' : 'disabled'}>Deploy<small>${G.plays_} left</small></button>
-    <button class="go think" id="mash" ${G.charges && G.mash < 5 ? '' : 'disabled'}>+1<small>${G.mash ? THINK[G.mash] : `${G.charges} left`}</small></button>
-    <button class="go alt" id="refactor" ${G.sel.length && G.discards ? '' : 'disabled'}>Refactor<small>${G.discards} left</small></button></div>`
+  ${tip ? `<p id="coach">${tip[0]}</p>` : ''}
+  ${G.helpers.length ? `<div id="helpers">${G.helpers.map((d, i) => `<button class="helper ${i === G.asleep ? 'zzz' : ''}" data-h="${i}">${sprite(d.id)}<span><b>${HELPERS[d.id][0]}</b><small>${i === G.asleep ? 'Asleep this hand' : HELPERS[d.id][1]}</small></span></button>`).join('')}</div>` : ''}
+  <div id="hand">${G.hand.map((id, i) => { const k = cardOf(G, id); return `<button class="card ${fresh ? 'deal' : ''} ${G.link?.includes(id) ? 'link' : ''} ${k.r === 9 ? 'nine' : ''}" style="animation-delay:${i * 40}ms" data-card="${id}" aria-pressed="${G.sel.includes(id)}" aria-label="${rankName(k.r)}, ${SUITS[k.s].name}">${face(k)}</button>` }).join('')}</div>
+  <div id="calc"><div class="n"><b id="hname">${n}</b><small id="hsub">${sub}</small></div><div class="p"><span class="num" id="pw">${fmt(p)}</span><small>points</small></div><span class="num">×</span><div class="h"><span class="num" id="hy">${fmt(h)}</span><small>mult</small></div><span class="num">=</span><div class="e"><span class="num" id="eq">${fmt(p * h)}</span><small>score</small></div></div>
+  <div id="acts"><button class="go" id="play" ${G.sel.length ? '' : 'disabled'}>Play hand<small>${G.left} left</small></button>
+    ${showsMash() ? `<button class="go think" id="mash" ${G.charges && G.mash < 5 ? '' : 'disabled'}>+1<small>${G.charges} left</small></button>` : ''}
+    <button class="go alt" id="discard" ${G.sel.length && G.discards ? '' : 'disabled'}>Discard<small>${G.discards} left</small></button>
+    <button class="go plain" id="hint">Hint</button></div>`
 }
-function offerHTML(o, i, attr, price) {
-  const d = describe(o), full = o.daemon && G.daemons.length >= 5
-  return `<button class="box" ${attr}="${i}" ${o.sold || full || (price && G.cash < o.cost) ? 'disabled' : ''}>${sprite(o.daemon || o.extra)}<b>${d.name}</b>${d.text}<em>${d.joke}</em><span class="cost">${o.sold ? 'Installed' : full ? 'No free slot' : price ? '$' + o.cost : 'Take it'}</span></button>`
-}
-function shopHTML() {
-  return `<div class="row"><h2 style="color:var(--sun)">Package registry</h2><span class="num" style="font-size:20px">$${G.cash}</span></div>
-  <p>${G.pay.filter(p => p[1]).map(p => `${p[0]} +$${p[1]}`).join(', ')}</p>
-  <div class="cols shop">${G.shop.map((o, i) => offerHTML(o, i, 'data-buy', true)).join('')}</div>
-  <div class="cols">${G.daemons.map((d, i) => `<button class="mini" style="color:var(--ink);min-height:44px" data-sell="${i}">Uninstall ${DAEMONS[d.id].name}: +$${Math.ceil(DAEMONS[d.id].cost / 2)}</button>`).join('')}</div>
-  <div id="acts" style="grid-template-columns:1fr 1fr"><button class="go alt" id="reroll" ${G.cash >= 2 ? '' : 'disabled'}>New offers<small>$2</small></button><button class="go" id="next">Next round<small>${G.round === 2 ? 'Sprint ' + (G.sprint + 2) : G.round === 1 ? 'Boss: ' + FOES[G.bosses[G.sprint]].name : 'CI queue'}</small></button></div>`
-}
+const offers = () => `<div class="cols">${G.pack.map((o, i) => { const [n, t] = describe(o); return `<button class="box" data-take="${i}">${sprite(o.helper || o.up)}<b>${n}</b>${t}</button>` }).join('')}</div>`
+const pickHTML = () => `<h2 class="t">${G.screen === 'shop' ? 'Round won' : 'Task done'}</h2><p class="mid">${G.helpers.length ? 'Pick one to keep.' : 'Pick a helper. It works on every hand you play from now on.'}</p>${offers()}`
 function endHTML(won) {
-  return `<div style="width:min(210px,45%);margin:auto">${sprite(won ? 'streak' : G.foe)}</div><h2 class="t">${won ? 'It works in production' : 'Rolled back'}</h2>
-  <p class="mid">${won ? `You beat the legacy codebase on ${LEVELS[G.level].name}. It will be legacy again by Monday.` : `${FOES[G.foe].name} wins. You got ${fmt(G.score)} of ${fmt(G.target)} in sprint ${G.sprint + 1}.`} ${G.best ? `Best deploy: ${fmt(G.best)} with ${HANDS[G.bestHand][0]}.` : ''}</p><button class="go" id="again">${won ? 'Play again' : 'Try again'}</button>`
+  return `<div style="width:min(200px,45%);margin:auto">${sprite(won ? 'duck' : G.foe)}</div><h2 class="t">${won ? 'Shipped' : 'So close'}</h2>
+  <p class="mid">${won ? 'You beat all 9 rounds.' + (me.wins.reduce((a, b) => a + b) === 1 ? ' New decks and harder levels are open.' : '') : `${FOES[G.foe][0]} stopped you in round ${roundNo()}, with ${fmt(G.score)} of ${fmt(G.target)}.`} ${G.best ? `Your best hand was a ${HANDS[G.bestHand][0].toLowerCase()} for ${fmt(G.best)}.` : ''}</p><button class="go wide" id="again">Play again</button>`
+}
+function helpHTML() {
+  return `<div id="pack" role="dialog" aria-label="How to play"><div class="how"><h2>How to play</h2>
+  <p>Select up to 5 cards and play them. Reach the goal before you run out of hands. Better matches score more.</p>
+  <table>${Object.entries(HANDS).reverse().map(([id, h]) => { const l = (G?.lv[id] || 1) - 1; return `<tr><td><b>${h[0]}</b><small>${h[1]}</small></td><td class="ex ${id === 'flush' || id === 'sflush' ? 'one' : ''}">${h[2].split(' ').map(x => `<i>${x}</i>`).join('')}</td><td class="val">${h[3] + h[5] * l} × ${h[4] + h[6] * l}</td></tr>` }).join('')}</table>
+  <p>Matching cards add their number to the points. J, Q and K are worth 10, and A is 11.</p><button class="go wide" id="close">Got it</button></div></div>`
 }
 function render() {
-  const s = $('screen'), at = G?.screen || 'title'
-  s.innerHTML = at === 'title' ? titleHTML() : at === 'play' ? playHTML() : at === 'shop' ? shopHTML() : endHTML(at === 'won')
-  if (G?.pack) s.insertAdjacentHTML('beforeend', `<div id="pack"><h2 class="t" style="font-size:clamp(17px,3.6vw,28px)">Task done. Pick one.</h2><div class="cols">${G.pack.map((o, i) => offerHTML(o, i, 'data-take')).join('')}</div><button class="mini" id="skip" style="color:var(--ink);align-self:center;min-height:44px">Skip</button></div>`)
-  $('track').innerHTML = track()
-  $('quit').hidden = at === 'title'
-  const live = at === 'play' && !G.pack, used = G?.used || {}
-  const keys = [['task', 'Finish task', 'Pick a card pack'], ['tests', 'Pass tests', '2 disks get +25'], ['bug', 'Fix bug', 'Clean your deck'], ['commit', 'Commit', '+$4'], ['pr', 'Merge PR', '+2 hand levels']]
-  $('keys').innerHTML = `<p>Pretend you just did this in Claude Code. Each works once a round, and Merge PR once a sprint.</p>` + keys.map(([k, a, b]) => `<button class="key ${k}" data-ev="${k}" ${live && !(k === 'pr' ? G.prUsed : used[k]) ? '' : 'disabled'}>${a}<small>${b}</small></button>`).join('')
+  const s = $('screen'), at = !G ? 'title' : G.pack ? 'pick' : G.screen
+  s.innerHTML = at === 'title' ? titleHTML() : at === 'play' ? playHTML() : at === 'pick' ? pickHTML() : endHTML(at === 'won')
+  if (help) s.insertAdjacentHTML('beforeend', helpHTML())
+  const hi = at === 'play' && !help && coach()?.[1]
+  if (hi) document.querySelectorAll(hi).forEach(el => el.getAttribute('aria-pressed') !== 'true' && el.classList.add('look'))
+  $('track').innerHTML = track(); $('quit').hidden = !G
+  $('where').textContent = G ? `Round ${roundNo()} of 9` : ''
+  const live = at === 'play' && !help
+  $('keys').hidden = at !== 'play' || !showsKeys()
+  $('keys').innerHTML = `<p>Pretend you did this in Claude Code. Later, the real thing will press these.</p>` + [['tests', 'Tests pass', '2 cards gain 25 points'], ['task', 'Task done', 'Pick a bonus'], ['pr', 'PR merged', 'Your usual hand gets stronger']]
+    .map(([k, a, b]) => `<button class="key ${k} ${hi === '.key.' + k ? 'look' : ''}" data-ev="${k}" ${live && !(k === 'pr' ? G.prUsed : G.used[k]) ? '' : 'disabled'}>${a}<small>${(k === 'pr' ? G?.prUsed : G?.used[k]) ? (k === 'pr' ? 'Back after the boss' : 'Back next round') : b}</small></button>`).join('')
   fresh = false
   save()
 }
 
 // ---------- what happens
-async function deploy() {
+async function play() {
   if (busy || !G.sel.length || G.pack) return
   busy = true; fast = false
-  const cards = G.hand.filter(i => G.sel.includes(i)).map(i => cardOf(G, i)), res = scoreHand(G, cards)
+  const cards = G.hand.filter(i => G.sel.includes(i)).map(i => cardOf(G, i)), res = scoreHand(G, cards), [p0, h0] = handBase(G, res.id)
+  const show = (p, h) => { $('pw').textContent = fmt(p); $('hy').textContent = fmt(h); $('eq').textContent = fmt(p * h) }
   document.querySelectorAll('#acts button,#keys button').forEach(b => b.disabled = true)
+  document.querySelectorAll('.look').forEach(b => b.classList.remove('look'))
   document.querySelectorAll('.card').forEach(b => b.classList.toggle('off', !G.sel.includes(+b.dataset.card)))
-  beep(180, 0.15, 'sawtooth', 0.05, 200); await wait(260)
+  show(p0, h0); beep(180, 0.15, 'sawtooth', 0.05, 200); await wait(400)
   let note = 0
   for (const s of res.steps) {
-    const el = s.card ? document.querySelector(`[data-card="${s.card}"] .disk`) : s.mash ? $('mash') : document.querySelector(`[data-d="${s.daemon}"]`)
+    const el = s.card ? document.querySelector(`[data-card="${s.card}"] .disk`) : s.mash ? $('mash') : document.querySelector(`[data-h="${s.helper}"]`)
     replay(el, 'pop'); float(el, s.text, s.big)
-    $('pw').textContent = fmt(s.power); $('hy').textContent = fmt(s.hype)
+    show(s.power, s.hype)
     replay(s.card ? $('pw').parentNode : $('hy').parentNode, 'bump')
     beep(262 * 2 ** (Math.min(note++, 22) / 12), 0.09)
     if (el) burst(...mid(el), s.big ? 34 : 9, s.big ? PARTY : ['#ffd23f', '#fff6e0'], s.big ? 9 : 5)
     if (s.big) { replay($('screen'), 'shake'); beep(90, 0.25, 'sawtooth', 0.07, -50) }
     if (s.hype >= 20) $('hy').parentNode.classList.add('fire')
-    await wait(s.big ? 420 : 250)
+    await wait(s.big ? 420 : 280)
   }
   const share = res.total / G.target, foe = $('foe')
-  await wait(200)
-  float(foe, fmt(res.total), true); replay(foe, 'hit'); replay($('screen'), share > 0.6 ? 'quake' : 'shake')
-  burst(...mid(foe), Math.min(160, 20 + share * 110), PARTY, 7 + Math.min(9, share * 6))
+  await wait(250)
+  float(foe, fmt(res.total), true); replay(foe, 'hit'); if (share > 0.25) replay($('screen'), share > 0.6 ? 'quake' : 'shake')
+  burst(...mid(foe), Math.min(160, 12 + share * 110), PARTY, 6 + Math.min(9, share * 6))
   beep(120, 0.4, 'sawtooth', 0.09, -80); beep(700, 0.2, 'square', 0.04, -500)
   $('score').textContent = fmt(G.score + res.total); $('fill').style.width = Math.min(100, 100 * (G.score + res.total) / G.target) + '%'
-  await wait(700)
+  await wait(800)
+  if (G.mash) me.seen.mash = 1
   const end = settle(G, res)
-  me.best = Math.max(me.best, res.total)
   if (end === 'win') {
-    if (G.sprint === 2 && G.round === 2) { G.screen = 'won'; me.wins[G.level]++; party('Shipped', 'to production') }
-    else { party('Shipped', FOES[G.foe].name + ' defeated'); G.pay = payout(G); G.shop = offer(G, 3, Math.random, 2); G.screen = 'shop' }
-    await wait(900)
-  } else if (end === 'lose') { tune([330, 277, 220, 165], 0.16) }
+    me.seen.basics = 1
+    if (roundNo() === 9) { G.screen = 'won'; me.wins[G.level]++ } else { G.screen = 'shop'; G.pack = offer(G) }
+    party('Round won'); await wait(1400)
+  } else if (end === 'lose') tune([330, 277, 220, 165], 0.16)
+  $('banner').classList.remove('on')
   busy = false; fresh = true; render()
 }
 function party(a, b) {
   banner(a, b); tune([523, 659, 784, 1047, 1319])
-  for (let i = 0; i < 6; i++) setTimeout(() => burst(innerWidth * (0.1 + 0.16 * i), innerHeight * 0.45, 45, PARTY, 12), i * 90)
+  for (let i = 0; i < 6; i++) setTimeout(() => burst(innerWidth * (0.1 + 0.16 * i), innerHeight * 0.45, 20, PARTY, 10), i * 90)
 }
 const EVENTS = {
-  task() { G.pack = offer(G, 2, Math.random, 1); tune([392, 523, 659]) },
+  task() { G.pack = offer(G); tune([392, 523, 659]) },
   tests() {
-    const ids = testsPass(G); me.tests++; tune([523, 784])
+    const ids = testsPass(G); tune([523, 784])
     return () => ids.forEach(id => { const el = document.querySelector(`[data-card="${id}"] .disk`); replay(el, 'pop'); float(el, '+25', true); if (el) burst(...mid(el), 26, ['#5cd67c', '#fff6e0'], 7) })
   },
-  bug() { const t = fixBug(G); me.bugs++; beep(400, 0.25, 'sawtooth', 0.07, -340); return () => { float($('hand'), t, true); burst(...mid($('hand')), 40, ['#ff5a3c', '#b8321f'], 8); replay($('screen'), 'shake') } },
-  commit() { G.cash += 4; tune([988, 1319], 0.07); return () => float($('foe'), `+$4 ($${G.cash})`, true) },
-  pr() {
-    const id = mergePR(G); me.prs++; G.daemons.forEach((_, i) => setTimeout(() => replay(document.querySelector(`[data-d="${i}"]`), 'pop'), 250 + i * 110))
-    return () => { party('Merged', `${HANDS[id][0]} is now level ${G.lv[id]}`); replay($('screen'), 'quake') }
-  },
+  pr() { const id = mergePR(G); return () => { party('Merged', `Every ${HANDS[id][0].toLowerCase()} now scores more`); replay($('screen'), 'quake') } },
 }
+function begin() { G = newRun(deck, level); if (guided()) teachHand(G); fresh = true; tune([262, 392, 523]) }
 document.addEventListener('pointerdown', () => { if (busy) fast = true })
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return
@@ -185,38 +195,37 @@ document.addEventListener('click', e => {
   if (b.id === 'sound') { sound = !sound; b.textContent = sound ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', sound); return }
   if (busy) return
   if (d.card) { const ok = toggle(G, +d.card); beep(ok ? (G.sel.includes(+d.card) ? 520 : 390) : 140, 0.05); if (ok) { render(); document.querySelector(`[data-card="${d.card}"]`)?.focus({ preventScroll: true }) } return }
-  if (d.d) { const D = DAEMONS[G.daemons[d.d].id]; $('hname').textContent = D.name; $('hname').nextElementSibling.textContent = D.text; beep(600, 0.05); return }
-  if (b.id === 'deploy') return void deploy()
-  if (b.id === 'refactor') { refactor(G); beep(300, 0.15, 'triangle', 0.08, -150); fresh = true }
-  else if (b.id === 'mash') {
-    G.mash++; G.charges--; me.mash++; beep(330 * 1.25 ** G.mash, 0.12)
-    render(); const m = $('mash'); replay(m, 'pop'); float(m, G.mash === 5 ? 'Ultrathink' : '+3', G.mash === 5); burst(...mid(m), G.mash * 14, G.mash === 5 ? PARTY : ['#ffd23f', '#ff5a3c'], 4 + G.mash)
+  if (d.h) { const [n, t] = HELPERS[G.helpers[d.h].id]; $('hname').textContent = n; $('hsub').textContent = t; beep(600, 0.05); return }
+  if (b.id === 'play') return void play()
+  if (b.id === 'mash') {
+    G.mash++; G.charges--; beep(330 * 1.25 ** G.mash, 0.12)
+    render(); const m = $('mash'); replay(m, 'pop'); float(m, G.mash === 5 ? 'Ultrathink ×2' : '+3', G.mash === 5); burst(...mid(m), G.mash * 14, G.mash === 5 ? PARTY : ['#ffd23f', '#ff5a3c'], 4 + G.mash)
     if (G.mash === 5) { replay($('screen'), 'quake'); tune([659, 880, 1109, 1319]) }
     return
   }
-  else if (d.ev) {
-    if (d.ev !== 'pr') G.used[d.ev] = 1
-    const after = EVENTS[d.ev](); render(); after?.(); return
-  }
-  else if (d.take) { take(G, G.pack[d.take]); G.pack = null; tune([523, 659, 880]) }
-  else if (b.id === 'skip') G.pack = null
-  else if (d.buy) { const o = G.shop[d.buy]; if (take(G, o)) { G.cash -= o.cost; o.sold = 1; tune([659, 880]) } }
-  else if (d.sell) { const [o] = G.daemons.splice(d.sell, 1); G.cash += Math.ceil(DAEMONS[o.id].cost / 2); beep(500, 0.15, 'square', 0.05, -250) }
-  else if (b.id === 'reroll') { G.cash -= 2; G.shop = offer(G, 3, Math.random, 2); beep(440, 0.1) }
-  else if (b.id === 'next') { nextRound(G); fresh = true; tune([330, 440]) }
+  if (d.ev) { me.seen.code = 1; if (d.ev !== 'pr') G.used[d.ev] = 1; const after = EVENTS[d.ev](); render(); after?.(); return }
+  if (b.id === 'discard') { refactor(G); beep(300, 0.15, 'triangle', 0.08, -150); fresh = true }
+  else if (b.id === 'hint') { G.sel = bestHand(G).ids; beep(660, 0.08) }
+  else if (d.take) { take(G, G.pack[d.take]); G.pack = null; tune([523, 659, 880]); if (G.screen === 'shop') { nextRound(G); fresh = true } }
   else if (d.deck) deck = d.deck
   else if (d.level) level = +d.level
-  else if (b.id === 'start') { G = newRun(deck, level); fresh = true; tune([262, 392, 523]) }
-  else if (b.id === 'again' || b.id === 'quit') G = null
+  else if (b.id === 'start') begin()
+  else if (b.id === 'again') me.wins.some(Boolean) ? G = null : begin()
+  else if (b.id === 'quit') G = null
+  else if (b.id === 'how') help = !help
+  else if (b.id === 'close') help = false
   else return
   render()
+  if (help) $('close').focus({ preventScroll: true })
 })
 document.addEventListener('keydown', e => {
-  if (G?.screen !== 'play' || G.pack || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key === 'Escape' && help) { help = false; return render() }
+  if (busy || help || G?.screen !== 'play' || G.pack || e.metaKey || e.ctrlKey || e.altKey) return
   const n = +e.key
   if (n >= 1 && n <= 8) document.querySelectorAll('.card')[n - 1]?.click()
-  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' || e.key === 'd') $('deploy')?.click()
-  else if (e.key === 'r') $('refactor')?.click()
+  else if (e.key === 'Enter' && (e.target.tagName !== 'BUTTON' || e.target.dataset.card)) { e.preventDefault(); $('play')?.click() }
+  else if (e.key === 'd') $('discard')?.click()
+  else if (e.key === 'h') $('hint')?.click()
   else if (e.key === '+' || e.key === '=') $('mash')?.click()
 })
 render()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ship It card game</title>
-<meta name="claude:search" content="A playable 8-bit roguelike deckbuilder about software engineering. Play poker-style hands of floppy-disk cards to beat targets set by Lint, the CI queue and bosses such as Flaky test and Legacy codebase, and collect pixel helpers called daemons. Buttons stand in for coding events such as passing tests and merging a pull request. Looks like a beige 1990s computer with a teal screen.">
+<meta name="claude:search" content="A playable 8-bit card game. Match cards drawn as floppy disks to reach a goal in each of nine rounds, pick helpers such as a duck or a raccoon, and beat software-themed bosses. Buttons stand in for coding events such as passing tests and merging a pull request, which make your deck stronger. Looks like a beige 1990s computer with a teal screen. A roguelike deckbuilder with a guided first round.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,7 +12,9 @@
 <main id="pc">
   <header>
     <h1>Ship It</h1>
+    <span id="where"></span>
     <div id="track"></div>
+    <button id="how" class="mini">How to play</button>
     <button id="sound" class="mini" aria-pressed="true">Sound on</button>
     <button id="quit" class="mini">New run</button>
   </header>
