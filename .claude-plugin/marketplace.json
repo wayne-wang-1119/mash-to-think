@@ -7,6 +7,11 @@
       "name": "mash-to-think",
       "source": "./plugin",
       "description": "Tap +1 to raise the thinking level for just your next message, then back to normal"
+    },
+    {
+      "name": "night-shift",
+      "source": "./night-shift",
+      "description": "A tiny game that plays itself while Claude works, powered by your real edits, tests and commits"
     }
   ],
   "renames": { "mash": "mash-to-think" }
