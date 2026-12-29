@@ -1,1 +1,8 @@
-{ "modules": ["./register.tsx"] }
+{
+  "modules": ["./register.tsx"],
+  "hooks": {
+    "PreCompact": [
+      { "matcher": "manual", "hooks": [{ "type": "command", "command": "if grep -q 'torch: forget what is on fire'; then echo 'Torch was blocked here, so nothing was burned.' >&2; exit 2; fi", "timeout": 10 }] }
+    ]
+  }
+}

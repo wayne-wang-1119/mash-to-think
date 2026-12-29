@@ -40,6 +40,8 @@ const burn = async ($: EngineInterface) => {
   await update($, note, () => 'Burning...')
   // A session in the app only compacts through its own command.
   await $.command.run({ command: 'compact', args: TAG }).catch(() => update($, note, () => "Couldn't burn that. Nothing was lost. Try again in a moment."))
+  // The hook never answered: something above Torch skipped it, and PreCompact in hooks.json called the whole thing off.
+  await update($, note, old => (old === 'Burning...' ? 'Torch is blocked on this account. Nothing was burned.' : old))
   await refresh($)
 }
 const forget = async ($: EngineInterface, rows: readonly SessionMessage[]) => {
