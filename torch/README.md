@@ -7,6 +7,9 @@ A flamethrower for your chat. Tap a message in the side panel, watch it burn, an
   command output it read for it. Everything else stays word for word, with no summary.
 - `/torch` opens the panel. `/torch idk` picks every message with "idk". `/torch burn` forgets what's picked.
 
+**Don't burn on a Team or Enterprise account yet.** Claude Code's safety plugin for organizations was seen skipping Torch's
+burn step there. A burn would then run as an ordinary `/compact` and summarize the whole chat. Torch can't detect this yet.
+
 Good to know:
 
 - You can't undo a burn. Your files are never touched.
