@@ -1,10 +1,18 @@
 {
   "name": "torch",
-  "version": "0.1.0",
-  "description": "Take a flamethrower to your chat: pick messages in the side panel and Claude really forgets them",
+  "version": "0.2.0",
+  "description": "A game made of your own chat: burn the noise, keep what matters, and Claude really forgets what you burned",
   "types": "./types/index.d.ts",
-  "author": { "name": "wayne-wang-1119", "url": "https://github.com/wayne-wang-1119" },
+  "author": {
+    "name": "wayne-wang-1119",
+    "url": "https://github.com/wayne-wang-1119"
+  },
   "repository": "https://github.com/wayne-wang-1119/mash-to-think",
   "license": "MIT",
-  "keywords": ["context", "memory", "compact", "fun"]
+  "keywords": [
+    "game",
+    "context",
+    "memory",
+    "fun"
+  ]
 }

@@ -1,11 +1,16 @@
 # Torch
 
-A flamethrower for your chat. Tap a message in the side panel, watch it burn, and Claude really forgets it.
+A game made of your own chat. You're the AI, the user is the boss, and your real messages fall on you.
 
-- **Tap** a message to set it on fire. Tap again to save it.
-- **Make Claude forget** removes what's on fire from Claude's memory: your message, Claude's replies, and the files and
+- **Burn the noise.** Hold the mouse to fire, or use the arrow keys and space.
+- **Keep what matters.** The boss asks about things you said earlier. If you burned one, you lose a heart.
+- **Then make it real.** At the end, Claude can truly forget what you burned: your message, its replies, and the files and
   command output it read for it. Everything else stays word for word, with no summary.
-- `/torch` opens the panel. `/torch idk` picks every message with "idk". `/torch burn` forgets what's picked.
+
+Type `/torch` and press **Play**. You need at least five messages in the chat. To skip the game, press **Pick by hand**, or
+type `/torch idk` to pick every message with "idk" and `/torch burn` to forget them.
+
+Pressing Play sends up to 16 of your messages to Claude Haiku, which writes the boss's questions and your roast.
 
 ## Install
 
@@ -29,4 +34,4 @@ Good to know:
 - Claude always keeps your latest message, and nothing burns while it's working.
 - Token counts are estimates. The next message after a burn re-reads the chat, so it costs a bit more once.
 
-It makes no network requests. To test: `claude plugin test ./torch`.
+To test: `claude plugin test ./torch`.

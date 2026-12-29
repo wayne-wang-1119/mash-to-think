@@ -16,7 +16,7 @@
     {
       "name": "torch",
       "source": "./torch",
-      "description": "Take a flamethrower to your chat: pick messages in the side panel and Claude really forgets them"
+      "description": "A game made of your own chat: burn the noise, keep what matters, and Claude really forgets what you burned"
     }
   ],
   "renames": { "mash": "mash-to-think" }
