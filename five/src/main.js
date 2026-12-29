@@ -1,0 +1,16 @@
+import {W,H,cv,g,view,calm,wake,B,T} from './kit.js'
+import wanted from './wanted.js';import allow from './allow.js';import watch from './watch.js';import office from './office.js';import hell from './hell.js'
+const make={wanted,allow,watch,office,hell},$=q=>document.querySelector(q),gl=$('#gl');let G=null,id='',auto=false,held=false,last=0
+const fit=()=>{const r=devicePixelRatio||1,bar=$('#bar').offsetHeight,s=Math.min(innerWidth/W,(innerHeight-bar)/H),w=Math.round(W*s),h=Math.round(H*s);view.S=w*r/W;cv.width=Math.round(w*r);cv.height=Math.round(h*r);for(const c of[cv,gl]){c.style.width=w+'px';c.style.height=h+'px'}$('#stage').style.width=w+'px';$('#stage').style.height=h+'px'}
+function open(k){G?.dispose?.();id=k;$('#menu').hidden=!!k;$('#play').hidden=!k;if(!k){G=null;return}if(make[k]===wanted){const n=gl.cloneNode();$('#gl').replaceWith(n)}G=make[k]();$('#name').textContent=G.title;$('#gl').hidden=!G.three;const c=$('#gl');c.style.width=cv.style.width;c.style.height=cv.style.height;fit();c.style.width=cv.style.width;c.style.height=cv.style.height}
+function step(dt){if(!G)return;view.shake=Math.max(0,view.shake-dt);if(auto)G.bot(dt);G.step(dt)}
+function draw(){if(!G)return;g.setTransform(view.S,0,0,view.S,0,0);g.clearRect(0,0,W,H);if(view.shake&&!calm)g.translate((Math.random()-.5)*5,(Math.random()-.5)*5);G.draw()}
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+cv.addEventListener('pointerdown',e=>{wake();cv.setPointerCapture(e.pointerId);if(G.done)return open(id);G.down(...at(e),e.pointerType==='touch')});cv.addEventListener('pointermove',e=>G?.move(...at(e)));for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>G?.up?.())
+addEventListener('keydown',e=>{if(!G||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Escape')return location.hash='';if(e.target.closest?.('button'))return;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.repeat)return;wake();if(G.done&&(e.key===' '||e.key==='Enter'))return open(id);G.key(e.key.toLowerCase())});addEventListener('keyup',e=>G?.keyup?.(e.key.toLowerCase()))
+addEventListener('blur',()=>{for(const k of['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'])G?.keyup?.(k);G?.up?.()})
+$('#back').onclick=()=>location.hash='';$('#mute').onclick=e=>{view.muted=!view.muted;e.target.textContent=view.muted?'Sound on':'Sound off';e.target.blur()}
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{wake();location.hash=b.dataset.game});const route=()=>{const k=location.hash.slice(1);open(make[k]?k:'')};addEventListener('hashchange',route);addEventListener('resize',fit)
+function frame(n){if(held)return;step(Math.min(.04,(n-last)/1000||0));last=n;draw();requestAnimationFrame(frame)}
+document.fonts.load('16px VT323').finally(()=>{fit();route();requestAnimationFrame(frame)})
+window.lab={card(n,a,b){g.setTransform(view.S,0,0,view.S,0,0);B(0,0,W,H,'#14110f');T(n,240,62,44,'#d2764f','center');T(a,240,106,50,'#f0e4cc','center');T(b,240,158,22,'#bba98c','center')},open,hold(){held=true},auto(v){auto=v},run(n,dt=1/30){for(let i=0;i<n&&G;i++){step(dt)}draw()},get G(){return G}}

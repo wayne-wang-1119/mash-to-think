@@ -1,0 +1,11 @@
+{
+  "name": "five-ways-to-watch-claude",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

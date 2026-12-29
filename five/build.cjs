@@ -1,0 +1,5 @@
+const fs=require('fs');require('esbuild').buildSync({entryPoints:['src/main.js'],bundle:true,minify:false,outfile:'out.js',format:'iife'})
+const C=[['wanted','Claude: Most Wanted','He runs around your files. You are the police.'],['allow','Please Allow','Read what he says. Read what he runs. Stamp it.'],['watch','Claudewatch','Four cameras, one battery, and he knows.'],['office','Overemployed','Every employee is Claude. Keep them off each other.'],['hell','Context Hell','Burn the logs. Save the gold. Fight npm install.']]
+const img=k=>{try{return'data:image/jpeg;base64,'+fs.readFileSync(`card-${k}.jpg`).toString('base64')}catch{return''}}
+const cards=C.map(([k,t,s])=>`<button data-game="${k}"><img src="${img(k)}" alt=""><b>${t}</b><span>${s}</span></button>`).join('')
+const h=fs.readFileSync('shell.html','utf8').replace('__FONT__',()=>fs.readFileSync('vt.ttf').toString('base64')).replace('__CARDS__',()=>cards).replace('__JS__',()=>fs.readFileSync('out.js','utf8').replace(/<\/script/g,'<\\/script'));fs.writeFileSync('index.html',h);console.log((h.length/1024|0)+' KB')
