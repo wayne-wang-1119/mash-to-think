@@ -12,6 +12,11 @@
       "name": "night-shift",
       "source": "./night-shift",
       "description": "A side-panel roguelike that plays itself while Claude works, powered by your real edits, tests and commits"
+    },
+    {
+      "name": "torch",
+      "source": "./torch",
+      "description": "Take a flamethrower to your chat: pick messages in the side panel and Claude really forgets them"
     }
   ],
   "renames": { "mash": "mash-to-think" }

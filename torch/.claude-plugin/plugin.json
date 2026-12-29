@@ -1,0 +1,10 @@
+{
+  "name": "torch",
+  "version": "0.1.0",
+  "description": "Take a flamethrower to your chat: pick messages in the side panel and Claude really forgets them",
+  "types": "./types/index.d.ts",
+  "author": { "name": "wayne-wang-1119", "url": "https://github.com/wayne-wang-1119" },
+  "repository": "https://github.com/wayne-wang-1119/mash-to-think",
+  "license": "MIT",
+  "keywords": ["context", "memory", "compact", "fun"]
+}
