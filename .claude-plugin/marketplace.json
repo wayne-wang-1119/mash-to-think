@@ -1,7 +1,9 @@
 {
   "name": "mash-to-think",
   "description": "Raise the thinking level for just your next message",
-  "owner": { "name": "wayne-wang-1119" },
+  "owner": {
+    "name": "wayne-wang-1119"
+  },
   "plugins": [
     {
       "name": "mash-to-think",
@@ -17,7 +19,14 @@
       "name": "torch",
       "source": "./torch",
       "description": "A game made of your own chat: burn the noise, keep what matters, and Claude really forgets what you burned"
+    },
+    {
+      "name": "please-allow",
+      "source": "./please-allow",
+      "description": "Claude's permission prompts become a border checkpoint: read the form, stamp it, and watch him come back in a fake mustache"
     }
   ],
-  "renames": { "mash": "mash-to-think" }
+  "renames": {
+    "mash": "mash-to-think"
+  }
 }
