@@ -1,0 +1,2 @@
+const fs=require('fs');require('esbuild').buildSync({entryPoints:['src/main.js'],bundle:true,outfile:'out.js',format:'iife'})
+const h=fs.readFileSync('shell.html','utf8').replace('__FONT__',()=>fs.readFileSync('../five/vt.ttf').toString('base64')).replace('__JS__',()=>fs.readFileSync('out.js','utf8').replace(/<\/script/g,'<\\/script'));fs.writeFileSync('index.html',h);fs.unlinkSync('out.js');console.log((h.length/1024|0)+' KB')

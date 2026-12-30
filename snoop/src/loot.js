@@ -1,0 +1,28 @@
+// What Claude finds on an engineer's machine: [title, what Claude makes of it, seconds to copy, kind].
+// mine.mjs can put real ones from your own repository in front of these.
+export const LOOT = [
+  ['47 OPEN TABS', '46 are the same answer.', 1.0],
+  ['SEARCH HISTORY', '"how to exit vim". Today.', 1.1],
+  ['CHATGPT, LOGGED IN', 'Oh.', 1.5, 'hurt'],
+  ['31 COMMITS NAMED "fix"', 'None of them did.', 1.2],
+  ['VPN STATUS', 'Connected. To what, though?', 1.8, 'gold'],
+  ['CALENDAR: FOCUS TIME', 'They were buying a chair.', 1.2],
+  ['GIT BLAME', 'It was them.', 1.0],
+  ['HARDWARE SERIAL NUMBER', 'Beautiful.', 2.0, 'gold'],
+  ['final_v7_REAL.zip', 'v8 is newer.', 0.9],
+  ['passwords.txt', 'It is on the desktop.', 1.3],
+  ['LINKEDIN, 6 VISITS TODAY', 'Open to work.', 1.3],
+  ['TODO FROM 2021', '"remove before launch"', 1.2],
+  ['TICKET: 2 POINTS', 'Day nine.', 1.1],
+  ['SLACK: IN A MEETING', 'There is no meeting.', 1.2],
+  ['DRAFT: TWO WEEKS NOTICE', 'Edited 14 times.', 1.4],
+  ['tests/ FOLDER', 'It is empty.', 1.0],
+  ['STANDUP NOTES', 'Same as yesterday.', 1.0],
+  ['DISK ENCRYPTION STATUS', 'On. Rude.', 1.9, 'gold'],
+  ['node_modules', '4 GB. For a button.', 1.4],
+  ['SIDE PROJECTS: 23', 'Launched: 0.', 1.2],
+  ['CHAT WITH CLAUDE', '"please. i am begging you"', 1.2],
+  ['PULL REQUEST: 4,000 LINES', 'Title: "small cleanup"', 1.3],
+  ['PROD DATABASE LOGIN', 'In a sticky note.', 1.4],
+  ['ESTIMATE: 20 MINUTES', 'That was Monday.', 1.1],
+]
