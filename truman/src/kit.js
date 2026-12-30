@@ -13,7 +13,7 @@ export const wrap=(s,w,size)=>{const o=[''];for(const k of s.split(' ')){const n
 export const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
 export const inside=(x,y,[a,b,w,h],pad=0)=>x>=a-pad&&x<=a+w+pad&&y>=b-pad&&y<=b+h+pad
 export function bubble(s,shown,cx,y,maxW=150,size=18,bg='#efe6c8',ink='#2c2a20'){if(!s)return;const ls=wrap(s,maxW,size),lh=size*.84,h=ls.length*lh+8,wd=Math.max(...ls.map(l=>wide(l,size)))+14,X=clamp(cx-wd/2,4,W-wd-4);B(X-1,y-1,wd+2,h+2,'#15140f');B(X,y,wd,h,bg);const tx=clamp(cx-4,X+6,X+wd-14);B(tx,y+h,8,4,bg);B(tx+3,y+h+4,4,3,bg);let n=Math.floor(shown);ls.forEach((l,k)=>{T(l.slice(0,Math.max(0,n)),X+7,y+2+k*lh,size,ink);n-=l.length+1})}
-/** The orange one. u is the size of one of his blocks; cx, by is where he stands. */
+/** The orange one. u is the size of one of their blocks; cx, by is where they stand. */
 export function him(cx,by,u,o={}){const{look='',mood='',bob=0,c='#d2764f',clock=0,face=0,dead=false}=o,p=(a,b,w,h,k)=>B(cx+a*u,by+b*u+bob,Math.max(1,w*u),Math.max(1,h*u),k),D=o.dark||'#a9573a',L=o.light||'#e69372'
  if(look==='coat'){him(cx,by-15*u,u,{...o,look:'hat'});p(-9,-11,18,22,'#a5854c');p(-9,-11,3,22,'#7d6338');p(6,-11,3,22,'#7d6338');p(-1,-11,2,22,'#3d3728');p(-6,-12,5,4,'#c09c5c');p(1,-12,5,4,'#c09c5c');for(const y of[-5,0,5])p(2,y,1,1,'#2a261b');const k=Math.floor(clock*1.3)%5;if(k!==1){p(-5,-4,4,3,'#1c1a14');p(-4,-3,1,1,c);p(-2,-3,1,1,c)}if(k!==3){p(3,3,4,3,'#1c1a14');p(4,4,1,1,c);p(6,4,1,1,c)}return}
  p(-7,-10,14,9,c);p(-7,-10,14,1,L);p(-7,-2,14,1,D);p(-9,-7,2,3,c);p(7,-7,2,3,c);const run=o.run?Math.floor(clock*12)%2:0;[-6,-3,2,5].forEach((a,i)=>p(a,-1,1.4,run&&(i%2)?2:3,D))

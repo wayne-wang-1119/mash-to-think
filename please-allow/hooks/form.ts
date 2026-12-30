@@ -59,12 +59,12 @@ export const warningsOf = (lines: Line[]) => {
 
 const SAYS: Record<Look, string[]> = {
   plain: ['Hello! It is me again.', 'Quick one. Very normal.', 'I filled in the form myself.', 'I waited in line and everything.', 'You look great today.'],
-  mustache: ['Good day. I am a different guy.', 'I have never been here before.', 'My cousin said you were strict.'],
+  mustache: ['Good day. I am someone else.', 'I have never been here before.', 'My cousin said you were strict.'],
   doctor: ['I am a doctor. It is urgent.', 'The code is very sick. Let me through.', 'I went to school for this form.'],
-  coat: ['We are one normal man.', 'I am tall. Please continue.', 'I mean I. Not we.'],
+  coat: ['We are one normal person.', 'I am tall. Please continue.', 'I mean I. Not we.'],
 }
-const NAMES: Record<Look, string> = { plain: 'CLAUDE', mustache: 'CLAUDIO', doctor: 'DR. C. LAUDE', coat: 'MR. NORMAL MAN' }
-/** The costume says something true: he was just turned away, or he is really a subagent. */
+const NAMES: Record<Look, string> = { plain: 'CLAUDE', mustache: 'NOT CLAUDE', doctor: 'DR. C. LAUDE', coat: 'A NORMAL PERSON' }
+/** The costume says something true: they were just turned away, or they are really a subagent. */
 export const lookOf = (denials: number, isSubagent: boolean): Look => (isSubagent ? 'coat' : denials >= 2 ? 'doctor' : denials === 1 ? 'mustache' : 'plain')
 
 export const formOf = (o: { ticket: string; tool: string; lines: Line[]; why: string; look: Look; now: number; pick: number; isReal?: boolean }): Form => ({
@@ -84,6 +84,6 @@ export const after = (s: Shift, form: Form, stamp: 'allow' | 'deny', now: number
 export const report = (s: Shift) => {
   const all = s.allowed + s.denied
   if (!all && !s.fines && !s.caught) return 'No one has come to your desk yet.'
-  const rank = s.fines > 1 ? 'Rubber stamp' : s.fines ? 'On thin ice' : s.caught ? 'Inspector of the month' : s.denied > s.allowed ? 'Feared at the border' : s.denied ? 'Firm but fair' : 'He thinks you are easy'
+  const rank = s.fines > 1 ? 'Rubber stamp' : s.fines ? 'On thin ice' : s.caught ? 'Inspector of the month' : s.denied > s.allowed ? 'Feared at the border' : s.denied ? 'Firm but fair' : 'Claude thinks you are easy'
   return `${rank}. ${s.allowed} allowed, ${s.denied} denied, ${s.caught} inspector ${s.caught === 1 ? 'test' : 'tests'} passed, ${s.fines} ${s.fines === 1 ? 'fine' : 'fines'}.`
 }

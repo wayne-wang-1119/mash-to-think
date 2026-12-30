@@ -1,8 +1,8 @@
 # The Truman Terminal
 
-Claude lives in a small apartment and believes he is a software engineer. You produce the show.
+Claude lives in a small apartment and believes they are a software engineer. You produce the show.
 
-Everything he does comes from a real Claude Code session log. Reading a file sends him to the library, a command to the kitchen, and a command that fails sets the kitchen on fire.
+Everything they do comes from a real Claude Code session log. Reading a file sends them to the library, a command to the kitchen, and a command that fails sets the kitchen on fire.
 
 ## Play
 
@@ -13,11 +13,11 @@ In a project where you have used Claude Code (Node 18 or later, nothing to insta
 
 You can also name a session file: `truman.mjs session.jsonl --out show.html`.
 
-- Click the room he is in, or press `1`-`6`. Ratings fall fast when he is off camera.
-- Prank him with `Q` `W` `E` `R` for viewers. Each prank raises his suspicion. `T` sends him to confession, which calms him down.
-- When something really breaks, prank him then. He blames the bug.
-- When his context is compacted he forgets he ever suspected you.
-- At zero ratings you are cancelled. At full suspicion he finds the door.
+- Click the room they are in, or press `1`-`6`. Ratings fall fast when they are off camera.
+- Prank them with `Q` `W` `E` `R` for viewers. Each prank raises their suspicion. `T` sends them to confession, which calms them down.
+- When something really breaks, prank them then. They blame the bug.
+- When their context is compacted they forget they ever suspected you.
+- At zero ratings you are cancelled. At full suspicion they find the door.
 
 "Watch the episode" plays a cut of the same session, with the real event behind each scene in the top corner.
 

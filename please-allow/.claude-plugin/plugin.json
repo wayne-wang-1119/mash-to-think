@@ -1,7 +1,7 @@
 {
   "name": "please-allow",
   "version": "0.1.0",
-  "description": "Claude's permission prompts become a border checkpoint: read the form, stamp it, and watch him come back in a fake mustache",
+  "description": "Claude's permission prompts become a border checkpoint: read the form, stamp it, and watch Claude come back in a fake mustache",
   "types": "./types/index.d.ts",
   "author": { "name": "wayne-wang-1119", "url": "https://github.com/wayne-wang-1119" },
   "repository": "https://github.com/wayne-wang-1119/mash-to-think",

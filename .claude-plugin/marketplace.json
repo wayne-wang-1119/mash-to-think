@@ -23,7 +23,7 @@
     {
       "name": "please-allow",
       "source": "./please-allow",
-      "description": "Claude's permission prompts become a border checkpoint: read the form, stamp it, and watch him come back in a fake mustache"
+      "description": "Claude's permission prompts become a border checkpoint: read the form, stamp it, and watch Claude come back in a fake mustache"
     }
   ],
   "renames": {

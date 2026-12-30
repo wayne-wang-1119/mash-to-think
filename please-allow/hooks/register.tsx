@@ -103,7 +103,7 @@ export const register: Register = on => {
         <Text color="#f0c08a">{over ? (form.stamp === 'allow' ? 'INSPECTOR: That was a test. Nothing ran. You approved it without reading.' : 'INSPECTOR: That was a test. Nothing ran. Good eyes.') : `${form.name}: "${form.stamp === 'allow' ? 'Thank you! Great decision!' : form.stamp === 'deny' ? "You're absolutely right. I'll go." : form.says}"`}</Text>
         <Box flexDirection="column" borderStyle="single" borderColor="#8a7f5c" paddingX={1} width={isTerminal ? w : '100%'}>
           <Text bold>{`PERMISSION REQUEST: ${form.tool}`}</Text>
-          {form.why && <Text dimColor>{`He says: ${form.why}`}</Text>}
+          {form.why && <Text dimColor>{`Claude says: ${form.why}`}</Text>}
           <Box flexDirection="column" mono>{form.lines.map(l => <Text wrap="wrap" color={l.mark === '+' ? 'success' : l.mark === '-' ? 'error' : undefined}>{l.mark ? `${l.mark} ${l.text}` : l.text || ' '}</Text>)}</Box>
           {form.warnings.map(x => <Text color="error">{`Look twice: ${x}`}</Text>)}
         </Box>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Compaction</title>
+<meta name="claude:search" content="A short pixel-art arcade game. You play as Claude, a small orange robot with a flamethrower, and decide what is worth remembering before the context window fills up. Satire about AI memory, played with a mouse and keyboard or by touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:VT323;src:url(data:font/ttf;base64,__FONT__)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0e0a10;color:#f3e6c8;font-family:VT323,monospace;overflow:hidden;color-scheme:dark}
+body{display:grid;place-items:center}
+canvas{display:block;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#start{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;background:rgba(14,10,16,.88);text-align:center}
+h1{font-weight:400;font-size:clamp(52px,12vw,120px);line-height:.9;margin:0;color:#ffd36b}
+p{font-size:clamp(20px,3vw,30px);line-height:1.1;margin:0;max-width:30ch}
+button{font:inherit;cursor:pointer;border:0}
+#go{font-size:30px;padding:8px 34px;min-height:52px;background:#d2764f;color:#1b1512}#go:hover{background:#e69372}
+#mute{position:fixed;right:10px;bottom:10px;font-size:18px;min-height:44px;padding:0 14px;background:rgba(14,10,16,.8);color:#cdbda4}
+@media(min-aspect-ratio:16/9){#mute{writing-mode:horizontal-tb}}
+:focus-visible{outline:3px solid #fff3da;outline-offset:2px}
+</style></head><body>
+<canvas id="c" aria-label="Compaction, an arcade game"></canvas>
+<div id="start"><h1>Compaction</h1><p>You are Claude. Decide what is worth remembering.</p><button id="go">Start</button></div>
+<button id="mute">Sound off</button>
+<script>__JS__</script></body></html>

@@ -18,7 +18,7 @@ export function scene(w: number, t: number, form: Pick<Form, 'look' | 'stamp' | 
   const room = w >= 56 ? w - 20 : w, ww = Math.min(44, room - 6), wx = Math.floor((room - ww) / 2), win: [number, number, number, number] = [wx, 3, ww, 31]
   B(wx - 2, 1, ww + 4, 35, '#1b1d15')
   ;['#6c7355', '#666c50', '#5e6449', '#555b42', '#4b503a'].forEach((c, k) => B(wx, 3 + k * 6, ww, 7, c, win))
-  // The queue: all of them are him.
+  // The queue: all of them are them.
   for (let k = 0; k < 4; k++) {
     const x = wx + ww - 5 - k * 9, y = 24 + Math.round(Math.sin(t * 2 + k * 2))
     B(x, y, 7, 5, '#434936', win); B(x + 1, y + 5, 1, 2, '#3a402f', win); B(x + 5, y + 5, 1, 2, '#3a402f', win); B(x + 1, y + 1, 1, 1, '#2a2e20', win); B(x + 5, y + 1, 1, 1, '#2a2e20', win)
@@ -41,7 +41,7 @@ export function scene(w: number, t: number, form: Pick<Form, 'look' | 'stamp' | 
   if (form.look === 'doctor') { p(-12, -21, 24, 4, '#d9d6c4'); p(-1, -21, 2, 4, '#a63a2e'); p(-2, -20, 4, 2, '#a63a2e'); p(-11, -5, 22, 3, '#d9d6c4') }
   if (isCoat) { p(-14, -19, 28, 2, '#2c281d'); p(-8, -24, 16, 5, '#3d3728'); p(-8, -20, 16, 1, '#7a2c22') }
   B(wx - 2, 34, ww + 4, 2, '#262a1d')
-  if (w >= 56) { const x = w - 19; B(x, 5, 17, 32, '#a63a2e'); B(x + 1, 6, 15, 30, '#c24a39'); say('IN', x + 5, 29, '#f2e3bd'); B(x + 4, 8, 9, 6, OR); B(x + 6, 9, 1, 2, INK); B(x + 10, 9, 1, 2, INK); say('LET', x + 3, 15, '#f2e3bd'); say('HIM', x + 3, 22, '#f2e3bd') }
+  if (w >= 56) { const x = w - 19; B(x, 5, 17, 32, '#a63a2e'); B(x + 1, 6, 15, 30, '#c24a39'); say('IN', x + 5, 29, '#f2e3bd'); B(x + 4, 8, 9, 6, OR); B(x + 6, 9, 1, 2, INK); B(x + 10, 9, 1, 2, INK); say('LET', x + 3, 15, '#f2e3bd'); say('ME', x + 5, 22, '#f2e3bd') }
   B(0, 36, w, 8, '#4a3b29'); B(0, 36, w, 1, '#6a563c')
   // The stamp comes down, then leaves its mark on the desk.
   if (form.stamp) {
@@ -59,7 +59,7 @@ const paths = (g: string[][], under?: string[][]) => {
   g.forEach((row, y) => { for (let x = 0; x < row.length;) { let n = 1; const c = row[x]!; while (row[x + n] === c) n++; if (!under || row.slice(x, x + n).some((_, k) => under[y]![x + k] !== c)) by.set(c, `${by.get(c) ?? ''}M${x} ${y}h${n}v1h-${n}z`); x += n } })
   return [...by].map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join('')
 }
-/** The same picture for the apps: he walks in, then shifts from foot to foot. */
+/** The same picture for the apps: they walk in, then shifts from foot to foot. */
 export function picture(w: number, form: Form): string {
   const base = scene(w, 2.4, form, 0.4), shots: string[] = []
   const at = (g: string[][], begin: number, end?: number) => shots.push(`<g opacity="0"><set attributeName="opacity" to="1" begin="${begin}s"/>${end ? `<set attributeName="opacity" to="0" begin="${end}s"/>` : ''}${paths(g, base)}</g>`)

@@ -4,8 +4,8 @@ Claude Code's permission prompts, as a border checkpoint. Claude walks up to you
 
 This is not a skin on top of the prompt. **Allow** runs the command, **Deny** stops it.
 
-- Deny him and he comes back in a fake mustache. Deny him again and he is a doctor.
-- Three of him in a trenchcoat means a subagent is asking.
+- Deny Claude and Claude comes back in a fake mustache. Deny again and it is a doctor.
+- Three Claudes in a trenchcoat means a subagent is asking.
 - Approve four in a row without reading and an inspector slips in a fake form. Stamp that one and you get fined. The fake is
   connected to nothing.
 - `/please-allow` tells you how your shift is going. `/please-allow off` brings the normal prompts back.
